@@ -1,0 +1,14 @@
+name: hollin_server
+description: Dart Shelf backend server and admin panel for Hollin e-commerce app.
+publish_to: 'none'
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  dart_jsonwebtoken: ^3.4.2
+  mysql_client_plus: ^0.2.0
+  pointycastle: ^4.0.0
+  shelf: ^1.4.2
+  shelf_router: ^1.1.4
+  shelf_static: ^1.1.3

@@ -11,6 +11,15 @@ Color parseHexColor(String? raw, Color fallback) {
   return Color(value);
 }
 
+/// Formats decimal prices cleanly (`$180` for whole numbers, `$148.50` for cents).
+String formatCurrencyAmount(double amount, String symbol) {
+  final rounded = amount.roundToDouble();
+  if ((amount - rounded).abs() < 0.005) {
+    return '$symbol${rounded.toInt()}';
+  }
+  return '$symbol${amount.toStringAsFixed(2)}';
+}
+
 /// Default brand accent tokens (overridable live from the backend server).
 class AppColors {
   static const Color canvas = Color(0xFFFFFFFF);
@@ -21,12 +30,6 @@ class AppColors {
   static const Color hairline = Color(0xFFE7E7E4);
   static const Color vermilion = Color(0xFFF2380F);
   static const Color deepTeal = Color(0xFF0B4B57);
-  static const Color sage = Color(0xFFCFD8C0);
-  static const Color blush = Color(0xFFF7CFD6);
-  static const Color mistGrey = Color(0xFFECEDEF);
-  static const Color royalBlue = Color(0xFF2B62D9);
-  static const Color butterYellow = Color(0xFFFBE97A);
-  static const Color peach = Color(0xFFF4CEBE);
 }
 
 class BrandConfig {
@@ -44,8 +47,8 @@ class BrandConfig {
 
   final String name;
   final String currencySymbol;
-  final int freeShippingThreshold;
-  final int shippingFee;
+  final double freeShippingThreshold;
+  final double shippingFee;
   final String memberName;
   final String memberTier;
   final String shippingAddress;
@@ -55,25 +58,27 @@ class BrandConfig {
   factory BrandConfig.fromJson(Map<String, dynamic> j) => BrandConfig(
         name: j['name'] as String? ?? 'Hollin',
         currencySymbol: j['currencySymbol'] as String? ?? '\$',
-        freeShippingThreshold: (j['freeShippingThreshold'] as num?)?.toInt() ?? 250,
-        shippingFee: (j['shippingFee'] as num?)?.toInt() ?? 12,
+        freeShippingThreshold:
+            (j['freeShippingThreshold'] as num?)?.toDouble() ?? 250.0,
+        shippingFee: (j['shippingFee'] as num?)?.toDouble() ?? 12.0,
         memberName: j['memberName'] as String? ?? 'Alex Mercer',
         memberTier: j['memberTier'] as String? ?? 'Hollin Studio Member',
-        shippingAddress: j['shippingAddress'] as String? ?? 'Indiranagar, Bengaluru',
+        shippingAddress:
+            j['shippingAddress'] as String? ?? 'Indiranagar, Bengaluru',
         paymentSummary: j['paymentSummary'] as String? ?? 'Visa ending in 4821',
-        searchHint: j['searchHint'] as String? ?? 'Search jackets, lamps, watches...',
+        searchHint: j['searchHint'] as String? ?? 'Search dresses, watches...',
       );
 
   static const defaults = BrandConfig(
     name: 'Hollin',
     currencySymbol: '\$',
-    freeShippingThreshold: 250,
-    shippingFee: 12,
+    freeShippingThreshold: 250.0,
+    shippingFee: 12.0,
     memberName: 'Alex Mercer',
     memberTier: 'Hollin Studio Member',
     shippingAddress: 'Indiranagar, Bengaluru',
     paymentSummary: 'Visa ending in 4821',
-    searchHint: 'Search jackets, lamps, watches...',
+    searchHint: 'Search dresses, watches...',
   );
 }
 
@@ -100,12 +105,12 @@ class ThemeConfig {
 
   factory ThemeConfig.fromJson(Map<String, dynamic> j) => ThemeConfig(
         canvas: parseHexColor(j['canvas'] as String?, AppColors.canvas),
-        desktopBackdrop:
-            parseHexColor(j['desktopBackdrop'] as String?, AppColors.desktopBackdrop),
+        desktopBackdrop: parseHexColor(
+            j['desktopBackdrop'] as String?, AppColors.desktopBackdrop),
         ink: parseHexColor(j['ink'] as String?, AppColors.ink),
         muted: parseHexColor(j['muted'] as String?, AppColors.muted),
-        subtleSurface:
-            parseHexColor(j['subtleSurface'] as String?, AppColors.subtleSurface),
+        subtleSurface: parseHexColor(
+            j['subtleSurface'] as String?, AppColors.subtleSurface),
         vermilion: parseHexColor(j['vermilion'] as String?, AppColors.vermilion),
         deepTeal: parseHexColor(j['deepTeal'] as String?, AppColors.deepTeal),
         showDesktopFrame: j['showDesktopFrame'] as bool? ?? true,
@@ -142,25 +147,26 @@ class PromoBannerConfig {
   final Color textColor;
   final String targetCategoryId;
 
-  factory PromoBannerConfig.fromJson(Map<String, dynamic> j) => PromoBannerConfig(
+  factory PromoBannerConfig.fromJson(Map<String, dynamic> j) =>
+      PromoBannerConfig(
         visible: j['visible'] as bool? ?? true,
-        title: j['title'] as String? ?? 'Puffer jackets',
-        subtitle: j['subtitle'] as String? ?? 'Until 8 January',
+        title: j['title'] as String? ?? 'New season edit',
+        subtitle: j['subtitle'] as String? ?? 'Dresses & watches',
         buttonText: j['buttonText'] as String? ?? 'Shop now',
-        backgroundColor:
-            parseHexColor(j['backgroundColor'] as String?, AppColors.vermilion),
+        backgroundColor: parseHexColor(
+            j['backgroundColor'] as String?, AppColors.vermilion),
         textColor: parseHexColor(j['textColor'] as String?, Colors.white),
-        targetCategoryId: j['targetCategoryId'] as String? ?? 'outerwear',
+        targetCategoryId: j['targetCategoryId'] as String? ?? 'dresses',
       );
 
   static const defaults = PromoBannerConfig(
     visible: true,
-    title: 'Puffer jackets',
-    subtitle: 'Until 8 January',
+    title: 'New season edit',
+    subtitle: 'Dresses & watches',
     buttonText: 'Shop now',
     backgroundColor: AppColors.vermilion,
     textColor: Colors.white,
-    targetCategoryId: 'outerwear',
+    targetCategoryId: 'dresses',
   );
 }
 
@@ -188,7 +194,7 @@ class SectionsConfig {
         newInTitle: j['newInTitle'] as String? ?? 'New in',
         showFeatured: j['showFeatured'] as bool? ?? true,
         featuredTitle: j['featuredTitle'] as String? ?? 'Object of the week',
-        featuredProductId: j['featuredProductId'] as String? ?? 'mushroom-lamp',
+        featuredProductId: j['featuredProductId'] as String? ?? '',
         showBestSellers: j['showBestSellers'] as bool? ?? true,
         bestSellersTitle: j['bestSellersTitle'] as String? ?? 'Best sellers',
       );
@@ -198,10 +204,93 @@ class SectionsConfig {
     newInTitle: 'New in',
     showFeatured: true,
     featuredTitle: 'Object of the week',
-    featuredProductId: 'mushroom-lamp',
+    featuredProductId: '',
     showBestSellers: true,
     bestSellersTitle: 'Best sellers',
   );
+}
+
+class ProductImage {
+  const ProductImage({
+    required this.id,
+    required this.imageUrl,
+    required this.altText,
+    required this.isPrimary,
+    required this.sortOrder,
+  });
+
+  final int id;
+  final String imageUrl;
+  final String altText;
+  final bool isPrimary;
+  final int sortOrder;
+
+  factory ProductImage.fromJson(Map<String, dynamic> j) => ProductImage(
+        id: (j['id'] as num?)?.toInt() ?? 0,
+        imageUrl: j['imageUrl'] as String? ?? '',
+        altText: j['altText'] as String? ?? '',
+        isPrimary: j['isPrimary'] as bool? ?? false,
+        sortOrder: (j['sortOrder'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class ProductVariant {
+  const ProductVariant({
+    required this.id,
+    required this.sku,
+    required this.size,
+    required this.colour,
+    required this.price,
+    required this.stockQty,
+    this.colourHex,
+  });
+
+  final int id;
+  final String sku;
+  final String size;
+  final String colour;
+  final String? colourHex;
+  final double price;
+  final int stockQty;
+
+  bool get inStock => stockQty > 0;
+
+  factory ProductVariant.fromJson(Map<String, dynamic> j) => ProductVariant(
+        id: (j['id'] as num?)?.toInt() ?? 0,
+        sku: j['sku'] as String? ?? '',
+        size: j['size'] as String? ?? '',
+        colour: j['colour'] as String? ?? '',
+        colourHex: j['colourHex'] as String?,
+        price: (j['price'] as num?)?.toDouble() ?? 0,
+        stockQty: (j['stockQty'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class ProductStock {
+  const ProductStock({
+    required this.productId,
+    required this.slug,
+    required this.totalStock,
+    required this.inStock,
+    required this.variants,
+  });
+
+  final int productId;
+  final String slug;
+  final int totalStock;
+  final bool inStock;
+  final List<ProductVariant> variants;
+
+  factory ProductStock.fromJson(Map<String, dynamic> j) => ProductStock(
+        productId: (j['productId'] as num?)?.toInt() ?? 0,
+        slug: j['slug'] as String? ?? '',
+        totalStock: (j['totalStock'] as num?)?.toInt() ?? 0,
+        inStock: j['inStock'] as bool? ?? false,
+        variants: (j['variants'] as List<dynamic>? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .map(ProductVariant.fromJson)
+            .toList(),
+      );
 }
 
 class Product {
@@ -213,28 +302,48 @@ class Product {
     required this.imagePath,
     required this.cardColor,
     required this.description,
+    this.dbId = 0,
+    this.slug = '',
+    this.categoryName = '',
     this.isDarkCard = false,
-    this.sizes = const ['S', 'M', 'L', 'XL'],
+    this.sizes = const ['One size'],
+    this.colours = const [],
+    this.images = const [],
+    this.variants = const [],
+    this.totalStock = 0,
+    this.inStock = true,
     this.material = 'Curated studio edition',
     this.inNewIn = false,
     this.inBestSellers = false,
+    this.isFeatured = false,
   });
 
+  final int dbId;
   final String id;
+  final String slug;
   final String name;
-  final int price;
+  final double price;
   final String categoryId;
+  final String categoryName;
   final String imagePath;
+  final List<ProductImage> images;
   final Color cardColor;
   final String description;
   final bool isDarkCard;
   final List<String> sizes;
+  final List<String> colours;
+  final List<ProductVariant> variants;
+  final int totalStock;
+  final bool inStock;
   final String material;
   final bool inNewIn;
   final bool inBestSellers;
+  final bool isFeatured;
 
-  String priceWith(String currencySymbol) => '$currencySymbol$price';
-  String get formattedPrice => '\$$price';
+  String priceWith(String currencySymbol) =>
+      formatCurrencyAmount(price, currencySymbol);
+
+  String get formattedPrice => formatCurrencyAmount(price, '\$');
 
   factory Product.fromJson(Map<String, dynamic> j) {
     final rawSizes = j['sizes'];
@@ -242,19 +351,48 @@ class Product {
         ? rawSizes.map((e) => e.toString()).where((s) => s.isNotEmpty).toList()
         : const <String>['One size'];
 
+    final rawColours = j['colours'];
+    final colours = rawColours is List
+        ? rawColours.map((e) => e.toString()).where((s) => s.isNotEmpty).toList()
+        : const <String>[];
+
+    final images = (j['images'] as List<dynamic>? ?? [])
+        .whereType<Map<String, dynamic>>()
+        .map(ProductImage.fromJson)
+        .where((img) => img.imageUrl.isNotEmpty)
+        .toList();
+
+    final variants = (j['variants'] as List<dynamic>? ?? [])
+        .whereType<Map<String, dynamic>>()
+        .map(ProductVariant.fromJson)
+        .toList();
+
+    final primaryPath = j['imagePath'] as String? ??
+        (images.isNotEmpty ? images.first.imageUrl : 'assets/images/field_watch.jpg');
+    final stock = (j['totalStock'] as num?)?.toInt() ?? 0;
+
     return Product(
-      id: j['id'] as String? ?? '',
+      dbId: (j['dbId'] as num?)?.toInt() ?? 0,
+      id: j['id'] as String? ?? j['slug'] as String? ?? '',
+      slug: j['slug'] as String? ?? j['id'] as String? ?? '',
       name: j['name'] as String? ?? 'Untitled piece',
-      price: (j['price'] as num?)?.toInt() ?? 0,
-      categoryId: j['categoryId'] as String? ?? 'outerwear',
-      imagePath: j['imagePath'] as String? ?? 'assets/images/trail_runner.jpg',
-      cardColor: parseHexColor(j['cardColor'] as String?, AppColors.mistGrey),
+      price: (j['price'] as num?)?.toDouble() ?? 0.0,
+      categoryId: j['categoryId'] as String? ?? '',
+      categoryName: j['categoryName'] as String? ?? '',
+      imagePath: primaryPath,
+      images: images,
+      cardColor: parseHexColor(j['cardColor'] as String?, const Color(0xFFECEDEF)),
       description: j['description'] as String? ?? '',
       isDarkCard: j['isDarkCard'] as bool? ?? false,
       sizes: sizes.isEmpty ? const ['One size'] : sizes,
+      colours: colours,
+      variants: variants,
+      totalStock: stock,
+      inStock: j['inStock'] as bool? ?? (variants.isEmpty || stock > 0),
       material: j['material'] as String? ?? 'Curated studio edition',
       inNewIn: j['inNewIn'] as bool? ?? false,
       inBestSellers: j['inBestSellers'] as bool? ?? false,
+      isFeatured: j['isFeatured'] as bool? ?? false,
     );
   }
 }
@@ -277,11 +415,11 @@ class StoreCategory {
   final bool isDarkCard;
 
   factory StoreCategory.fromJson(Map<String, dynamic> j) => StoreCategory(
-        id: j['id'] as String? ?? '',
+        id: j['id'] as String? ?? j['slug'] as String? ?? '',
         name: j['name'] as String? ?? 'Collection',
         count: (j['count'] as num?)?.toInt() ?? 0,
-        imagePath: j['imagePath'] as String? ?? 'assets/images/eyewear.jpg',
-        cardColor: parseHexColor(j['cardColor'] as String?, AppColors.mistGrey),
+        imagePath: j['imagePath'] as String? ?? 'assets/images/field_watch.jpg',
+        cardColor: parseHexColor(j['cardColor'] as String?, const Color(0xFFECEDEF)),
         isDarkCard: j['isDarkCard'] as bool? ?? false,
       );
 }
@@ -290,14 +428,60 @@ class CartEntry {
   CartEntry({
     required this.product,
     required this.size,
+    this.cartItemId,
+    this.variantId,
+    this.colour,
+    this.unitPrice,
     this.quantity = 1,
   });
 
   final Product product;
   final String size;
+  final int? cartItemId;
+  final int? variantId;
+  final String? colour;
+  final double? unitPrice;
   int quantity;
 
-  int get lineTotal => product.price * quantity;
+  double get effectivePrice => unitPrice ?? product.price;
+  double get lineTotal => effectivePrice * quantity;
+
+  factory CartEntry.fromJson(Map<String, dynamic> j) => CartEntry(
+        cartItemId: (j['cartItemId'] as num?)?.toInt(),
+        variantId: (j['variantId'] as num?)?.toInt(),
+        size: j['size'] as String? ?? 'One size',
+        colour: j['colour'] as String?,
+        unitPrice: (j['unitPrice'] as num?)?.toDouble(),
+        quantity: (j['quantity'] as num?)?.toInt() ?? 1,
+        product: Product.fromJson(j['product'] as Map<String, dynamic>? ?? {}),
+      );
+}
+
+class CartSummary {
+  const CartSummary({
+    required this.items,
+    required this.itemCount,
+    required this.subtotal,
+    required this.shippingFee,
+    required this.total,
+  });
+
+  final List<CartEntry> items;
+  final int itemCount;
+  final double subtotal;
+  final double shippingFee;
+  final double total;
+
+  factory CartSummary.fromJson(Map<String, dynamic> j) => CartSummary(
+        items: (j['items'] as List<dynamic>? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .map(CartEntry.fromJson)
+            .toList(),
+        itemCount: (j['itemCount'] as num?)?.toInt() ?? 0,
+        subtotal: (j['subtotal'] as num?)?.toDouble() ?? 0.0,
+        shippingFee: (j['shippingFee'] as num?)?.toDouble() ?? 0.0,
+        total: (j['total'] as num?)?.toDouble() ?? 0.0,
+      );
 }
 
 class StorefrontConfig {
@@ -333,11 +517,12 @@ class StorefrontConfig {
       version: (j['version'] as num?)?.toInt() ?? 1,
       brand: BrandConfig.fromJson(j['brand'] as Map<String, dynamic>? ?? {}),
       theme: ThemeConfig.fromJson(j['theme'] as Map<String, dynamic>? ?? {}),
-      promoBanner:
-          PromoBannerConfig.fromJson(j['promoBanner'] as Map<String, dynamic>? ?? {}),
-      sections: SectionsConfig.fromJson(j['sections'] as Map<String, dynamic>? ?? {}),
-      categories: cats.isEmpty ? CatalogData.categories : cats,
-      products: prods.isEmpty ? CatalogData.products : prods,
+      promoBanner: PromoBannerConfig.fromJson(
+          j['promoBanner'] as Map<String, dynamic>? ?? {}),
+      sections:
+          SectionsConfig.fromJson(j['sections'] as Map<String, dynamic>? ?? {}),
+      categories: cats,
+      products: prods,
     );
   }
 
@@ -346,11 +531,15 @@ class StorefrontConfig {
     return marked.isEmpty ? products.take(4).toList() : marked;
   }
 
-  Product get featured {
-    return products.firstWhere(
-      (p) => p.id == sections.featuredProductId,
-      orElse: () => products.first,
-    );
+  Product? get featured {
+    if (products.isEmpty) return null;
+    for (final p in products) {
+      if (p.id == sections.featuredProductId) return p;
+    }
+    for (final p in products) {
+      if (p.isFeatured) return p;
+    }
+    return products.first;
   }
 
   List<Product> get bestSellers {
@@ -361,189 +550,14 @@ class StorefrontConfig {
   List<Product> byCategory(String categoryId) =>
       products.where((p) => p.categoryId == categoryId).toList();
 
+  /// Empty catalog by default — populated live from MySQL via the Shelf backend API.
   static const StorefrontConfig defaults = StorefrontConfig(
     version: 0,
     brand: BrandConfig.defaults,
     theme: ThemeConfig.defaults,
     promoBanner: PromoBannerConfig.defaults,
     sections: SectionsConfig.defaults,
-    categories: CatalogData.categories,
-    products: CatalogData.products,
+    categories: <StoreCategory>[],
+    products: <Product>[],
   );
-}
-
-class CatalogData {
-  static const List<Product> products = [
-    Product(
-      id: 'trail-runner',
-      name: 'Trail runner',
-      price: 128,
-      categoryId: 'footwear',
-      imagePath: 'assets/images/trail_runner.jpg',
-      cardColor: AppColors.sage,
-      description:
-          'Lightweight trail silhouette pairing breathable mesh with forest suede overlays and a high-grip gum outsole.',
-      sizes: ['40', '41', '42', '43', '44'],
-      material: 'Recycled mesh · Suede · Gum rubber',
-      inNewIn: true,
-      inBestSellers: true,
-    ),
-    Product(
-      id: 'roll-top-pack',
-      name: 'Roll-top pack',
-      price: 165,
-      categoryId: 'bags',
-      imagePath: 'assets/images/rolltop_pack.jpg',
-      cardColor: AppColors.blush,
-      description:
-          'Weather-resistant waxed canvas backpack with vegetable-tanned leather straps, solid brass hardware, and a padded 16" sleeve.',
-      sizes: ['22L', '28L'],
-      material: 'Waxed cotton · Full-grain leather',
-      inNewIn: true,
-      inBestSellers: true,
-    ),
-    Product(
-      id: 'mushroom-lamp',
-      name: 'Mushroom lamp',
-      price: 140,
-      categoryId: 'lighting',
-      imagePath: 'assets/images/mushroom_lamp.jpg',
-      cardColor: AppColors.deepTeal,
-      isDarkCard: true,
-      description:
-          'Sculptural glossy tangerine dome lamp casting a warm ambient halo. Touch-dimmable LED core with braided fabric cord.',
-      sizes: ['One size'],
-      material: 'Gloss acrylic · Brushed alloy',
-    ),
-    Product(
-      id: 'field-watch',
-      name: 'Field watch',
-      price: 180,
-      categoryId: 'watches',
-      imagePath: 'assets/images/field_watch.jpg',
-      cardColor: AppColors.mistGrey,
-      description:
-          'Minimalist 38mm stainless steel field watch with crisp matte dial, sapphire crystal, and supple vermilion leather strap.',
-      sizes: ['38mm', '40mm'],
-      material: '316L steel · Sapphire · Leather',
-      inBestSellers: true,
-    ),
-    Product(
-      id: 'puffer-jacket',
-      name: 'Puffer jacket',
-      price: 210,
-      categoryId: 'outerwear',
-      imagePath: 'assets/images/puffer_jacket.jpg',
-      cardColor: AppColors.vermilion,
-      isDarkCard: true,
-      description:
-          'High-loft insulated down jacket in crinkled cobalt ripstop with matte storm zip and warm fleece-lined hand pockets.',
-      sizes: ['XS', 'S', 'M', 'L', 'XL'],
-      material: 'Ripstop nylon · 700-fill down',
-      inBestSellers: true,
-    ),
-    Product(
-      id: 'cable-knit',
-      name: 'Cable-knit sweater',
-      price: 135,
-      categoryId: 'knitwear',
-      imagePath: 'assets/images/knit_sweater.jpg',
-      cardColor: AppColors.royalBlue,
-      isDarkCard: true,
-      description:
-          'Chunky heritage cable-knit crew woven in warm ochre merino wool. Relaxed boxy shoulder with ribbed cuffs and hem.',
-      sizes: ['XS', 'S', 'M', 'L', 'XL'],
-      material: '100% extra-fine merino wool',
-      inBestSellers: true,
-    ),
-    Product(
-      id: 'tortoise-shades',
-      name: 'Tortoise eyewear',
-      price: 95,
-      categoryId: 'eyewear',
-      imagePath: 'assets/images/eyewear.jpg',
-      cardColor: AppColors.butterYellow,
-      description:
-          'Hand-polished bio-acetate frames with rich amber tortoiseshell patterning and UV400 polarized gradient lenses.',
-      sizes: ['Standard', 'Wide'],
-      material: 'Bio-acetate · UV400 lenses',
-      inNewIn: true,
-      inBestSellers: true,
-    ),
-    Product(
-      id: 'stoneware-vase',
-      name: 'Stoneware vase',
-      price: 68,
-      categoryId: 'ceramics',
-      imagePath: 'assets/images/ceramic_vase.jpg',
-      cardColor: AppColors.peach,
-      description:
-          'Wheel-thrown matte ivory vessel with sculptural twin handles. Sealed interior ready for fresh stems or dried botanicals.',
-      sizes: ['Small', 'Tall'],
-      material: 'Glazed matte stoneware',
-      inNewIn: true,
-    ),
-  ];
-
-  static const List<StoreCategory> categories = [
-    StoreCategory(
-      id: 'watches',
-      name: 'Watches',
-      count: 19,
-      imagePath: 'assets/images/field_watch.jpg',
-      cardColor: AppColors.mistGrey,
-    ),
-    StoreCategory(
-      id: 'lighting',
-      name: 'Lighting',
-      count: 12,
-      imagePath: 'assets/images/mushroom_lamp.jpg',
-      cardColor: AppColors.deepTeal,
-      isDarkCard: true,
-    ),
-    StoreCategory(
-      id: 'knitwear',
-      name: 'Knitwear',
-      count: 36,
-      imagePath: 'assets/images/knit_sweater.jpg',
-      cardColor: AppColors.royalBlue,
-      isDarkCard: true,
-    ),
-    StoreCategory(
-      id: 'eyewear',
-      name: 'Eyewear',
-      count: 24,
-      imagePath: 'assets/images/eyewear.jpg',
-      cardColor: AppColors.butterYellow,
-    ),
-    StoreCategory(
-      id: 'outerwear',
-      name: 'Outerwear',
-      count: 28,
-      imagePath: 'assets/images/puffer_jacket.jpg',
-      cardColor: AppColors.vermilion,
-      isDarkCard: true,
-    ),
-    StoreCategory(
-      id: 'footwear',
-      name: 'Footwear',
-      count: 42,
-      imagePath: 'assets/images/trail_runner.jpg',
-      cardColor: AppColors.sage,
-    ),
-    StoreCategory(
-      id: 'bags',
-      name: 'Bags',
-      count: 17,
-      imagePath: 'assets/images/rolltop_pack.jpg',
-      cardColor: AppColors.blush,
-    ),
-    StoreCategory(
-      id: 'ceramics',
-      name: 'Ceramics',
-      count: 14,
-      imagePath: 'assets/images/ceramic_vase.jpg',
-      cardColor: AppColors.peach,
-    ),
-  ];
 }

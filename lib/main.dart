@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'models/catalog.dart';
 import 'state/store_controller.dart';
+import 'widgets/auth_sheets.dart';
 import 'widgets/floating_nav_bar.dart';
 import 'widgets/genie_fly_overlay.dart';
+import 'widgets/order_sheets.dart';
 import 'widgets/product_card.dart';
 import 'widgets/product_sheets.dart';
 import 'widgets/smart_product_image.dart';
@@ -16,9 +18,11 @@ class HollinApp extends StatefulWidget {
   const HollinApp({
     super.key,
     this.enableLiveSync = true,
+    this.initialConfig,
   });
 
   final bool enableLiveSync;
+  final StorefrontConfig? initialConfig;
 
   @override
   State<HollinApp> createState() => _HollinAppState();
@@ -30,7 +34,10 @@ class _HollinAppState extends State<HollinApp> {
   @override
   void initState() {
     super.initState();
-    _store = StoreController(enableLiveSync: widget.enableLiveSync);
+    _store = StoreController(
+      enableLiveSync: widget.enableLiveSync,
+      initialConfig: widget.initialConfig,
+    );
   }
 
   @override
@@ -175,10 +182,24 @@ class _StorefrontShellState extends State<StorefrontShell>
       sourceKey: imageKey,
       targetKey: _bagKey,
       fallbackTint: product.cardColor,
-      onArrived: () {
+      onArrived: () async {
         if (!mounted) return;
-        _store.addToBag(product);
-        _triggerBagBounce();
+        final ok = await _store.addToBag(product);
+        if (!mounted) return;
+        if (ok) {
+          _triggerBagBounce();
+        } else {
+          final err = _store.consumeLastActionError();
+          if (err != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                behavior: SnackBarBehavior.floating,
+                backgroundColor: _store.theme.ink,
+                content: Text(err),
+              ),
+            );
+          }
+        }
       },
     );
   }
@@ -325,15 +346,8 @@ class _StorefrontShellState extends State<StorefrontShell>
     final b = cfg.brand;
     final s = cfg.sections;
     final promo = cfg.promoBanner;
-
-    final query = _store.searchQuery.trim().toLowerCase();
-    final filtered = query.isEmpty
-        ? null
-        : cfg.products
-            .where((p) =>
-                p.name.toLowerCase().contains(query) ||
-                p.categoryId.toLowerCase().contains(query))
-            .toList();
+    final showSearchResults = _store.isSearchOrFilterActive;
+    final featured = cfg.featured;
 
     return SafeArea(
       key: const ValueKey('tab-home'),
@@ -387,6 +401,7 @@ class _StorefrontShellState extends State<StorefrontShell>
                             if (!_searchOpen) {
                               _searchController.clear();
                               _store.setSearchQuery('');
+                              _store.clearAllFilters();
                             }
                           });
                         },
@@ -412,33 +427,40 @@ class _StorefrontShellState extends State<StorefrontShell>
                     duration: const Duration(milliseconds: 220),
                     curve: Curves.easeOutCubic,
                     child: _searchOpen
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: 12),
-                            child: TextField(
-                              controller: _searchController,
-                              autofocus: true,
-                              onChanged: _store.setSearchQuery,
-                              decoration: InputDecoration(
-                                hintText: b.searchHint,
-                                hintStyle: TextStyle(
-                                  fontSize: 14,
-                                  color: t.muted,
-                                ),
-                                prefixIcon: Icon(
-                                  Icons.search_rounded,
-                                  size: 19,
-                                  color: t.muted,
-                                ),
-                                filled: true,
-                                fillColor: t.subtleSurface,
-                                contentPadding:
-                                    const EdgeInsets.symmetric(vertical: 12),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(999),
-                                  borderSide: BorderSide.none,
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(top: 12),
+                                child: TextField(
+                                  controller: _searchController,
+                                  autofocus: true,
+                                  onChanged: _store.setSearchQuery,
+                                  decoration: InputDecoration(
+                                    hintText: b.searchHint,
+                                    hintStyle: TextStyle(
+                                      fontSize: 14,
+                                      color: t.muted,
+                                    ),
+                                    prefixIcon: Icon(
+                                      Icons.search_rounded,
+                                      size: 19,
+                                      color: t.muted,
+                                    ),
+                                    filled: true,
+                                    fillColor: t.subtleSurface,
+                                    contentPadding:
+                                        const EdgeInsets.symmetric(vertical: 12),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(999),
+                                      borderSide: BorderSide.none,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
+                              const SizedBox(height: 10),
+                              _buildFilterBar(t),
+                            ],
                           )
                         : const SizedBox.shrink(),
                   ),
@@ -446,22 +468,77 @@ class _StorefrontShellState extends State<StorefrontShell>
               ),
             ),
           ),
-          if (filtered != null)
+          if (showSearchResults)
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
-              sliver: filtered.isEmpty
-                  ? SliverToBoxAdapter(
+              sliver: _store.isSearching
+                  ? const SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 48),
-                        child: Center(
-                          child: Text(
-                            'No matching pieces found.',
-                            style: TextStyle(color: t.muted),
-                          ),
-                        ),
+                        padding: EdgeInsets.symmetric(vertical: 56),
+                        child: Center(child: CircularProgressIndicator()),
                       ),
                     )
-                  : _buildProductGridSliver(filtered),
+                  : _store.searchError != null
+                      ? SliverToBoxAdapter(
+                          child: _StateMessage(
+                            icon: Icons.wifi_off_rounded,
+                            title: _store.searchError!,
+                            actionLabel: 'Retry',
+                            onAction: () =>
+                                _store.setSearchQuery(_store.searchQuery),
+                            inkColor: t.ink,
+                            mutedColor: t.muted,
+                            accentColor: t.vermilion,
+                          ),
+                        )
+                      : _store.searchResults.isEmpty
+                          ? SliverToBoxAdapter(
+                              child: _StateMessage(
+                                icon: Icons.search_off_rounded,
+                                title: 'No matching products found.',
+                                actionLabel: _store.hasActiveFilters
+                                    ? 'Clear filters'
+                                    : null,
+                                onAction: _store.hasActiveFilters
+                                    ? _store.clearAllFilters
+                                    : null,
+                                inkColor: t.ink,
+                                mutedColor: t.muted,
+                                accentColor: t.vermilion,
+                              ),
+                            )
+                          : _buildProductGridSliver(_store.searchResults),
+            )
+          else if (_store.isLoadingCatalog && cfg.products.isEmpty)
+            const SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_store.catalogError != null && cfg.products.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: _StateMessage(
+                icon: Icons.cloud_off_rounded,
+                title: _store.catalogError!,
+                actionLabel: 'Retry',
+                onAction: _store.syncNow,
+                inkColor: t.ink,
+                mutedColor: t.muted,
+                accentColor: t.vermilion,
+              ),
+            )
+          else if (cfg.products.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: _StateMessage(
+                icon: Icons.inventory_2_outlined,
+                title: 'No products available yet.',
+                actionLabel: 'Refresh',
+                onAction: _store.syncNow,
+                inkColor: t.ink,
+                mutedColor: t.muted,
+                accentColor: t.vermilion,
+              ),
             )
           else ...[
             if (promo.visible)
@@ -475,7 +552,7 @@ class _StorefrontShellState extends State<StorefrontShell>
                   ),
                 ),
               ),
-            if (s.showNewIn) ...[
+            if (s.showNewIn && cfg.newIn.isNotEmpty) ...[
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 sliver: SliverToBoxAdapter(
@@ -515,7 +592,7 @@ class _StorefrontShellState extends State<StorefrontShell>
                 ),
               ),
             ],
-            if (s.showFeatured && cfg.products.isNotEmpty) ...[
+            if (s.showFeatured && featured != null) ...[
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
                 sliver: SliverToBoxAdapter(
@@ -523,7 +600,7 @@ class _StorefrontShellState extends State<StorefrontShell>
                     title: s.featuredTitle,
                     inkColor: t.ink,
                     accentColor: t.vermilion,
-                    onSeeAll: () => _store.openCategory(cfg.featured.categoryId),
+                    onSeeAll: () => _store.openCategory(featured.categoryId),
                   ),
                 ),
               ),
@@ -531,19 +608,19 @@ class _StorefrontShellState extends State<StorefrontShell>
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 sliver: SliverToBoxAdapter(
                   child: FeaturedProductBanner(
-                    product: cfg.featured,
-                    inBag: _store.isInBag(cfg.featured.id),
+                    product: featured,
+                    inBag: _store.isInBag(featured.id),
                     currencySymbol: _store.currency,
                     inkColor: t.ink,
-                    onTapCard: () => _openProductDetail(cfg.featured),
-                    onQuickAdd: (key) => _handleQuickAdd(cfg.featured, key),
+                    onTapCard: () => _openProductDetail(featured),
+                    onQuickAdd: (key) => _handleQuickAdd(featured, key),
                     onRemoveFromBag: () =>
-                        _store.removeProductFromBag(cfg.featured.id),
+                        _store.removeProductFromBag(featured.id),
                   ),
                 ),
               ),
             ],
-            if (s.showBestSellers) ...[
+            if (s.showBestSellers && cfg.bestSellers.isNotEmpty) ...[
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                 sliver: SliverToBoxAdapter(
@@ -562,6 +639,75 @@ class _StorefrontShellState extends State<StorefrontShell>
             ] else
               const SliverToBoxAdapter(child: SizedBox(height: 118)),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterBar(ThemeConfig t) {
+    final cur = _store.currency;
+    final priceRanges = <(String, double?, double?)>[
+      ('Under ${cur}120', null, 120),
+      ('${cur}120–200', 120, 200),
+      ('${cur}200+', 200, null),
+    ];
+    final sizes = _store.availableSizes.take(6).toList();
+    final colours = _store.availableColours.take(6).toList();
+
+    return SizedBox(
+      height: 36,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          for (final (label, minP, maxP) in priceRanges)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: _FilterPill(
+                label: label,
+                selected: _store.filterMinPrice == minP &&
+                    _store.filterMaxPrice == maxP &&
+                    (minP != null || maxP != null),
+                inkColor: t.ink,
+                surfaceColor: t.subtleSurface,
+                onTap: () {
+                  final same = _store.filterMinPrice == minP &&
+                      _store.filterMaxPrice == maxP;
+                  _store.setFilters(
+                    minPrice: minP,
+                    maxPrice: maxP,
+                    clearPrice: same,
+                  );
+                },
+              ),
+            ),
+          for (final size in sizes)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: _FilterPill(
+                label: size,
+                selected: _store.filterSize == size,
+                inkColor: t.ink,
+                surfaceColor: t.subtleSurface,
+                onTap: () => _store.setFilters(
+                  size: size,
+                  clearSize: _store.filterSize == size,
+                ),
+              ),
+            ),
+          for (final colour in colours)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: _FilterPill(
+                label: colour,
+                selected: _store.filterColour == colour,
+                inkColor: t.ink,
+                surfaceColor: t.subtleSurface,
+                onTap: () => _store.setFilters(
+                  colour: colour,
+                  clearColour: _store.filterColour == colour,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -601,12 +747,12 @@ class _StorefrontShellState extends State<StorefrontShell>
     final t = cfg.theme;
     final selectedCatId = _store.selectedCategoryId;
 
-    if (selectedCatId != null) {
+    if (selectedCatId != null && cfg.categories.isNotEmpty) {
       final cat = cfg.categories.firstWhere(
         (c) => c.id == selectedCatId,
         orElse: () => cfg.categories.first,
       );
-      final products = cfg.byCategory(cat.id);
+      final products = _store.categoryProducts;
 
       return SafeArea(
         key: ValueKey('menu-cat-$selectedCatId'),
@@ -661,10 +807,40 @@ class _StorefrontShellState extends State<StorefrontShell>
                 ),
               ),
             ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 118),
-              sliver: _buildProductGridSliver(products),
-            ),
+            if (_store.isLoadingCategory)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_store.categoryError != null)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _StateMessage(
+                  icon: Icons.cloud_off_rounded,
+                  title: _store.categoryError!,
+                  actionLabel: 'Retry',
+                  onAction: () => _store.openCategory(selectedCatId),
+                  inkColor: t.ink,
+                  mutedColor: t.muted,
+                  accentColor: t.vermilion,
+                ),
+              )
+            else if (products.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _StateMessage(
+                  icon: Icons.inventory_2_outlined,
+                  title: 'No products in ${cat.name} yet.',
+                  inkColor: t.ink,
+                  mutedColor: t.muted,
+                  accentColor: t.vermilion,
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 118),
+                sliver: _buildProductGridSliver(products),
+              ),
           ],
         ),
       );
@@ -699,29 +875,61 @@ class _StorefrontShellState extends State<StorefrontShell>
               ),
             ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 118),
-            sliver: SliverGrid(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 14,
-                mainAxisSpacing: 18,
-                childAspectRatio: 0.80,
+          if (_store.isLoadingCatalog && cfg.categories.isEmpty)
+            const SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_store.catalogError != null && cfg.categories.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: _StateMessage(
+                icon: Icons.cloud_off_rounded,
+                title: _store.catalogError!,
+                actionLabel: 'Retry',
+                onAction: _store.syncNow,
+                inkColor: t.ink,
+                mutedColor: t.muted,
+                accentColor: t.vermilion,
               ),
-              delegate: SliverChildBuilderDelegate(
-                (context, i) {
-                  final cat = cfg.categories[i];
-                  return _CategoryCard(
-                    category: cat,
-                    inkColor: t.ink,
-                    mutedColor: t.muted,
-                    onTap: () => _store.openCategory(cat.id),
-                  );
-                },
-                childCount: cfg.categories.length,
+            )
+          else if (cfg.categories.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: _StateMessage(
+                icon: Icons.storefront_outlined,
+                title: 'No categories found.',
+                actionLabel: 'Refresh',
+                onAction: _store.syncNow,
+                inkColor: t.ink,
+                mutedColor: t.muted,
+                accentColor: t.vermilion,
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 118),
+              sliver: SliverGrid(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 14,
+                  mainAxisSpacing: 18,
+                  childAspectRatio: 0.80,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, i) {
+                    final cat = cfg.categories[i];
+                    return _CategoryCard(
+                      category: cat,
+                      inkColor: t.ink,
+                      mutedColor: t.muted,
+                      onTap: () => _store.openCategory(cat.id),
+                    );
+                  },
+                  childCount: cfg.categories.length,
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -729,9 +937,7 @@ class _StorefrontShellState extends State<StorefrontShell>
 
   Widget _buildSavedTab() {
     final t = _store.theme;
-    final savedProducts = _store.config.products
-        .where((p) => _store.isSaved(p.id))
-        .toList();
+    final savedProducts = _store.savedProducts;
 
     return SafeArea(
       key: const ValueKey('tab-saved'),
@@ -808,7 +1014,12 @@ class _StorefrontShellState extends State<StorefrontShell>
   Widget _buildProfileTab() {
     final t = _store.theme;
     final b = _store.brand;
-    final initial = b.name.isNotEmpty ? b.name[0].toUpperCase() : 'H';
+    final user = _store.currentUser;
+    final displayName = user?.fullName ?? b.memberName;
+    final displaySubtitle = user == null
+        ? b.memberTier
+        : '${user.memberTier} · ${user.role}';
+    final initial = displayName.isNotEmpty ? displayName[0].toUpperCase() : 'H';
 
     return SafeArea(
       key: const ValueKey('tab-profile'),
@@ -860,7 +1071,7 @@ class _StorefrontShellState extends State<StorefrontShell>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            b.memberName,
+                            displayName,
                             style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
@@ -869,12 +1080,24 @@ class _StorefrontShellState extends State<StorefrontShell>
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            b.memberTier,
+                            displaySubtitle,
                             style: const TextStyle(
                               fontSize: 13,
                               color: Colors.white70,
                             ),
                           ),
+                          if (user != null) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              user.phone == null || user.phone!.isEmpty
+                                  ? user.email
+                                  : '${user.email} · ${user.phone}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.white60,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -981,6 +1204,47 @@ class _StorefrontShellState extends State<StorefrontShell>
           ),
 
           const SizedBox(height: 16),
+          if (user == null)
+            _ProfileRow(
+              icon: Icons.login_rounded,
+              title: 'Sign in or create account',
+              subtitle: 'Save your profile securely with JWT authentication',
+              inkColor: t.ink,
+              mutedColor: t.muted,
+              surfaceColor: t.subtleSurface,
+              onTap: () => showAuthSheet(context: context, store: _store),
+            )
+          else ...[
+            _ProfileRow(
+              icon: Icons.edit_outlined,
+              title: 'Edit profile',
+              subtitle: user.email,
+              inkColor: t.ink,
+              mutedColor: t.muted,
+              surfaceColor: t.subtleSurface,
+              onTap: () =>
+                  showEditProfileSheet(context: context, store: _store),
+            ),
+            _ProfileRow(
+              icon: Icons.logout_rounded,
+              title: 'Sign out',
+              subtitle: 'Clear stored authentication token',
+              inkColor: t.ink,
+              mutedColor: t.muted,
+              surfaceColor: t.subtleSurface,
+              onTap: () async {
+                await _store.logout();
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    behavior: SnackBarBehavior.floating,
+                    backgroundColor: t.ink,
+                    content: const Text('Signed out.'),
+                  ),
+                );
+              },
+            ),
+          ],
           _ProfileRow(
             icon: Icons.local_shipping_outlined,
             title: 'Orders & tracking',
@@ -989,7 +1253,14 @@ class _StorefrontShellState extends State<StorefrontShell>
             inkColor: t.ink,
             mutedColor: t.muted,
             surfaceColor: t.subtleSurface,
-            onTap: () => showBagSheet(context: context, store: _store),
+            onTap: () {
+              if (!_store.isAuthenticated) {
+                showAuthSheet(context: context, store: _store);
+                return;
+              }
+              _store.loadAddressesAndOrders();
+              showOrdersSheet(context: context, store: _store);
+            },
           ),
           _ProfileRow(
             icon: Icons.favorite_border_rounded,
@@ -1256,6 +1527,103 @@ class _ProfileStat extends StatelessWidget {
           style: const TextStyle(fontSize: 12, color: Colors.white70),
         ),
       ],
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.inkColor,
+    required this.surfaceColor,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final Color inkColor;
+  final Color surfaceColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? inkColor : surfaceColor,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: selected ? Colors.white : inkColor,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StateMessage extends StatelessWidget {
+  const _StateMessage({
+    required this.icon,
+    required this.title,
+    required this.inkColor,
+    required this.mutedColor,
+    required this.accentColor,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final Color inkColor;
+  final Color mutedColor;
+  final Color accentColor;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(32, 40, 32, 110),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 38, color: mutedColor),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
+                color: inkColor,
+              ),
+            ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: onAction,
+                child: Text(
+                  actionLabel!,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: accentColor,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
