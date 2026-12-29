@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "updatedAt": "2026-12-29T12:28:42.592728Z",
+  "version": 7,
+  "updatedAt": "2026-12-29T12:55:00.355414Z",
   "brand": {
     "name": "Hollin",
     "currencySymbol": "$",
@@ -18,7 +18,7 @@
     "ink": "#111111",
     "muted": "#7A7A7A",
     "subtleSurface": "#F4F4F2",
-    "vermilion": "#F2380F",
+    "vermilion": "#8b271d",
     "deepTeal": "#0B4B57",
     "showDesktopFrame": true
   },
@@ -107,6 +107,24 @@
     }
   ],
   "products": [
+    {
+      "id": "prod-1798548823566",
+      "name": "test1",
+      "price": 99,
+      "categoryId": "watches",
+      "imagePath": "assets/images/trail_runner.jpg",
+      "cardColor": "#9fff05",
+      "isDarkCard": false,
+      "description": "Added dynamically from the Hollin backend admin panel.",
+      "sizes": [
+        "S",
+        "M",
+        "L"
+      ],
+      "material": "Limited edition",
+      "inNewIn": true,
+      "inBestSellers": true
+    },
     {
       "id": "trail-runner",
       "name": "Trail runner",
