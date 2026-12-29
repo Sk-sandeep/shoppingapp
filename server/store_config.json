@@ -1,0 +1,255 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-29T12:28:42.592728Z",
+  "brand": {
+    "name": "Hollin",
+    "currencySymbol": "$",
+    "freeShippingThreshold": 250,
+    "shippingFee": 12,
+    "memberName": "Alex Mercer",
+    "memberTier": "Hollin Studio Member",
+    "shippingAddress": "Indiranagar, Bengaluru",
+    "paymentSummary": "Visa ending in 4821",
+    "searchHint": "Search jackets, lamps, watches..."
+  },
+  "theme": {
+    "canvas": "#FFFFFF",
+    "desktopBackdrop": "#ECECE9",
+    "ink": "#111111",
+    "muted": "#7A7A7A",
+    "subtleSurface": "#F4F4F2",
+    "vermilion": "#F2380F",
+    "deepTeal": "#0B4B57",
+    "showDesktopFrame": true
+  },
+  "promoBanner": {
+    "visible": true,
+    "title": "Puffer jackets",
+    "subtitle": "Until 8 January",
+    "buttonText": "Shop now",
+    "backgroundColor": "#F2380F",
+    "textColor": "#FFFFFF",
+    "targetCategoryId": "outerwear"
+  },
+  "sections": {
+    "showNewIn": true,
+    "newInTitle": "New in",
+    "showFeatured": true,
+    "featuredTitle": "Object of the week",
+    "featuredProductId": "mushroom-lamp",
+    "showBestSellers": true,
+    "bestSellersTitle": "Best sellers"
+  },
+  "categories": [
+    {
+      "id": "watches",
+      "name": "Watches",
+      "count": 19,
+      "imagePath": "assets/images/field_watch.jpg",
+      "cardColor": "#ECEDEF",
+      "isDarkCard": false
+    },
+    {
+      "id": "lighting",
+      "name": "Lighting",
+      "count": 12,
+      "imagePath": "assets/images/mushroom_lamp.jpg",
+      "cardColor": "#0B4B57",
+      "isDarkCard": true
+    },
+    {
+      "id": "knitwear",
+      "name": "Knitwear",
+      "count": 36,
+      "imagePath": "assets/images/knit_sweater.jpg",
+      "cardColor": "#2B62D9",
+      "isDarkCard": true
+    },
+    {
+      "id": "eyewear",
+      "name": "Eyewear",
+      "count": 24,
+      "imagePath": "assets/images/eyewear.jpg",
+      "cardColor": "#FBE97A",
+      "isDarkCard": false
+    },
+    {
+      "id": "outerwear",
+      "name": "Outerwear",
+      "count": 28,
+      "imagePath": "assets/images/puffer_jacket.jpg",
+      "cardColor": "#F2380F",
+      "isDarkCard": true
+    },
+    {
+      "id": "footwear",
+      "name": "Footwear",
+      "count": 42,
+      "imagePath": "assets/images/trail_runner.jpg",
+      "cardColor": "#CFD8C0",
+      "isDarkCard": false
+    },
+    {
+      "id": "bags",
+      "name": "Bags",
+      "count": 17,
+      "imagePath": "assets/images/rolltop_pack.jpg",
+      "cardColor": "#F7CFD6",
+      "isDarkCard": false
+    },
+    {
+      "id": "ceramics",
+      "name": "Ceramics",
+      "count": 14,
+      "imagePath": "assets/images/ceramic_vase.jpg",
+      "cardColor": "#F4CEBE",
+      "isDarkCard": false
+    }
+  ],
+  "products": [
+    {
+      "id": "trail-runner",
+      "name": "Trail runner",
+      "price": 128,
+      "categoryId": "footwear",
+      "imagePath": "assets/images/trail_runner.jpg",
+      "cardColor": "#CFD8C0",
+      "isDarkCard": false,
+      "description": "Lightweight trail silhouette pairing breathable mesh with forest suede overlays and a high-grip gum outsole.",
+      "sizes": [
+        "40",
+        "41",
+        "42",
+        "43",
+        "44"
+      ],
+      "material": "Recycled mesh · Suede · Gum rubber",
+      "inNewIn": true,
+      "inBestSellers": true
+    },
+    {
+      "id": "roll-top-pack",
+      "name": "Roll-top pack",
+      "price": 165,
+      "categoryId": "bags",
+      "imagePath": "assets/images/rolltop_pack.jpg",
+      "cardColor": "#F7CFD6",
+      "isDarkCard": false,
+      "description": "Weather-resistant waxed canvas backpack with vegetable-tanned leather straps, solid brass hardware, and a padded 16\" sleeve.",
+      "sizes": [
+        "22L",
+        "28L"
+      ],
+      "material": "Waxed cotton · Full-grain leather",
+      "inNewIn": true,
+      "inBestSellers": true
+    },
+    {
+      "id": "mushroom-lamp",
+      "name": "Mushroom lamp",
+      "price": 140,
+      "categoryId": "lighting",
+      "imagePath": "assets/images/mushroom_lamp.jpg",
+      "cardColor": "#0B4B57",
+      "isDarkCard": true,
+      "description": "Sculptural glossy tangerine dome lamp casting a warm ambient halo. Touch-dimmable LED core with braided fabric cord.",
+      "sizes": [
+        "One size"
+      ],
+      "material": "Gloss acrylic · Brushed alloy",
+      "inNewIn": false,
+      "inBestSellers": false
+    },
+    {
+      "id": "field-watch",
+      "name": "Field watch",
+      "price": 180,
+      "categoryId": "watches",
+      "imagePath": "assets/images/field_watch.jpg",
+      "cardColor": "#ECEDEF",
+      "isDarkCard": false,
+      "description": "Minimalist 38mm stainless steel field watch with crisp matte dial, sapphire crystal, and supple vermilion leather strap.",
+      "sizes": [
+        "38mm",
+        "40mm"
+      ],
+      "material": "316L steel · Sapphire · Leather",
+      "inNewIn": false,
+      "inBestSellers": true
+    },
+    {
+      "id": "puffer-jacket",
+      "name": "Puffer jacket",
+      "price": 210,
+      "categoryId": "outerwear",
+      "imagePath": "assets/images/puffer_jacket.jpg",
+      "cardColor": "#F2380F",
+      "isDarkCard": true,
+      "description": "High-loft insulated down jacket in crinkled cobalt ripstop with matte storm zip and warm fleece-lined hand pockets.",
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "material": "Ripstop nylon · 700-fill down",
+      "inNewIn": false,
+      "inBestSellers": true
+    },
+    {
+      "id": "cable-knit",
+      "name": "Cable-knit sweater",
+      "price": 135,
+      "categoryId": "knitwear",
+      "imagePath": "assets/images/knit_sweater.jpg",
+      "cardColor": "#2B62D9",
+      "isDarkCard": true,
+      "description": "Chunky heritage cable-knit crew woven in warm ochre merino wool. Relaxed boxy shoulder with ribbed cuffs and hem.",
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "material": "100% extra-fine merino wool",
+      "inNewIn": false,
+      "inBestSellers": true
+    },
+    {
+      "id": "tortoise-shades",
+      "name": "Tortoise eyewear",
+      "price": 95,
+      "categoryId": "eyewear",
+      "imagePath": "assets/images/eyewear.jpg",
+      "cardColor": "#FBE97A",
+      "isDarkCard": false,
+      "description": "Hand-polished bio-acetate frames with rich amber tortoiseshell patterning and UV400 polarized gradient lenses.",
+      "sizes": [
+        "Standard",
+        "Wide"
+      ],
+      "material": "Bio-acetate · UV400 lenses",
+      "inNewIn": true,
+      "inBestSellers": true
+    },
+    {
+      "id": "stoneware-vase",
+      "name": "Stoneware vase",
+      "price": 68,
+      "categoryId": "ceramics",
+      "imagePath": "assets/images/ceramic_vase.jpg",
+      "cardColor": "#F4CEBE",
+      "isDarkCard": false,
+      "description": "Wheel-thrown matte ivory vessel with sculptural twin handles. Sealed interior ready for fresh stems or dried botanicals.",
+      "sizes": [
+        "Small",
+        "Tall"
+      ],
+      "material": "Glazed matte stoneware",
+      "inNewIn": true,
+      "inBestSellers": false
+    }
+  ]
+}

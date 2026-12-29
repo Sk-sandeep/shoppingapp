@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hollin — Live Backend Admin</title>
+  <style>
+    :root {
+      --bg: #f4f4f1;
+      --surface: #ffffff;
+      --ink: #111111;
+      --muted: #6f6f6b;
+      --line: #e6e6e1;
+      --accent: #f2380f;
+      --teal: #0b4b57;
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(244, 244, 241, 0.9);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    header h1 {
+      font-size: 20px;
+      margin: 0;
+      letter-spacing: -0.4px;
+    }
+    .version-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e9f5ee;
+      color: #156235;
+    }
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 13.5px;
+      padding: 10px 18px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-dark { background: var(--ink); color: #fff; }
+    .btn-ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+    .btn-danger { background: #ffe9e4; color: #b92605; }
+    .tabs {
+      max-width: 1120px;
+      margin: 20px auto 0;
+      padding: 0 24px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tab {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 9px 16px;
+    }
+    .tab.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+    main {
+      max-width: 1120px;
+      margin: 18px auto 80px;
+      padding: 0 24px;
+    }
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 22px;
+      border: 1px solid var(--line);
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      letter-spacing: -0.3px;
+    }
+    .card p.sub {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    input[type="text"], input[type="number"], select, textarea {
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      background: #fafaf8;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--ink); }
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .color-row input[type="color"] {
+      width: 42px;
+      height: 40px;
+      padding: 2px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+      cursor: pointer;
+    }
+    .color-row input[type="text"] { flex: 1; }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #fafaf8;
+      border: 1px solid var(--line);
+      margin-bottom: 10px;
+    }
+    .toggle-row span { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .item-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .item-card {
+      background: #fafaf8;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .item-head {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .thumb {
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid rgba(0,0,0,0.06);
+    }
+    .checks {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+    .checks label { flex-direction: row; align-items: center; gap: 6px; color: var(--ink); }
+    textarea.json-box {
+      width: 100%;
+      min-height: 460px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--ink);
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none; }
+    .order-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 16px;
+      background: #fafaf8;
+      margin-bottom: 12px;
+    }
+    .order-head {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .empty { color: var(--muted); font-size: 14px; padding: 20px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-row">
+      <div class="logo-dot" id="logoDot"></div>
+      <h1>Hollin Backend Admin</h1>
+      <span class="version-pill" id="versionBadge">v1 · Live</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-ghost" onclick="resetConfig()">Reset Defaults</button>
+      <button class="btn-primary" onclick="saveConfig()">Save &amp; Push Live</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="brand" onclick="switchTab('brand')">Brand &amp; Theme</button>
+    <button class="tab" data-tab="layout" onclick="switchTab('layout')">Promo &amp; Sections</button>
+    <button class="tab" data-tab="products" onclick="switchTab('products')">Products</button>
+    <button class="tab" data-tab="categories" onclick="switchTab('categories')">Categories</button>
+    <button class="tab" data-tab="orders" onclick="switchTab('orders')">Orders</button>
+    <button class="tab" data-tab="json" onclick="switchTab('json')">Raw JSON</button>
+  </nav>
+
+  <main>
+    <section id="tab-brand"></section>
+    <section id="tab-layout" class="hidden"></section>
+    <section id="tab-products" class="hidden"></section>
+    <section id="tab-categories" class="hidden"></section>
+    <section id="tab-orders" class="hidden"></section>
+    <section id="tab-json" class="hidden"></section>
+  </main>
+
+  <div class="toast" id="toast">Saved and pushed live!</div>
+
+  <script>
+    let config = null;
+    let orders = [];
+    let currentTab = 'brand';
+
+    async function load() {
+      const res = await fetch('/api/config');
+      config = await res.json();
+      await loadOrders();
+      renderAll();
+    }
+
+    async function loadOrders() {
+      const res = await fetch('/api/orders');
+      orders = await res.json();
+      if (currentTab === 'orders') renderOrders();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      if (tab === 'orders') loadOrders();
+      if (tab === 'json') renderJson();
+    }
+
+    function colorField(label, value, onChangeExpr) {
+      return `
+        <label>${label}
+          <div class="color-row">
+            <input type="color" value="${safeHex(value)}" onchange="this.nextElementSibling.value=this.value; ${onChangeExpr}" />
+            <input type="text" value="${escapeAttr(value)}" onchange="this.previousElementSibling.value=safeHex(this.value); ${onChangeExpr}" />
+          </div>
+        </label>`;
+    }
+
+    function safeHex(v) {
+      return /^#[0-9a-fA-F]{6}$/.test(v) ? v : '#111111';
+    }
+
+    function escapeAttr(v) {
+      return String(v ?? '').replace(/"/g, '&quot;');
+    }
+
+    function previewSrc(path) {
+      if (!path) return '';
+      if (path.startsWith('http://') || path.startsWith('https://')) return path;
+      return '/' + path.replace(/^\/+/, '');
+    }
+
+    function renderAll() {
+      document.getElementById('versionBadge').textContent = `v${config.version} · Live`;
+      document.getElementById('logoDot').style.background = config.theme?.vermilion || '#F2380F';
+      document.documentElement.style.setProperty('--accent', config.theme?.vermilion || '#F2380F');
+      renderBrand();
+      renderLayout();
+      renderProducts();
+      renderCategories();
+      renderOrders();
+      renderJson();
+    }
+
+    function renderBrand() {
+      const b = config.brand;
+      const t = config.theme;
+      document.getElementById('tab-brand').innerHTML = `
+        <div class="card">
+          <h2>Brand &amp; Store Settings</h2>
+          <p class="sub">Changes appear live inside the Flutter app within ~2 seconds after saving.</p>
+          <div class="grid">
+            <label>App Brand Name
+              <input type="text" value="${escapeAttr(b.name)}" oninput="config.brand.name=this.value" />
+            </label>
+            <label>Currency Symbol
+              <input type="text" value="${escapeAttr(b.currencySymbol)}" oninput="config.brand.currencySymbol=this.value" />
+            </label>
+            <label>Free Shipping Threshold
+              <input type="number" value="${b.freeShippingThreshold}" oninput="config.brand.freeShippingThreshold=Number(this.value)||0" />
+            </label>
+            <label>Shipping Fee
+              <input type="number" value="${b.shippingFee}" oninput="config.brand.shippingFee=Number(this.value)||0" />
+            </label>
+            <label>Search Placeholder
+              <input type="text" value="${escapeAttr(b.searchHint)}" oninput="config.brand.searchHint=this.value" />
+            </label>
+            <label>Member Name
+              <input type="text" value="${escapeAttr(b.memberName)}" oninput="config.brand.memberName=this.value" />
+            </label>
+            <label>Member Tier
+              <input type="text" value="${escapeAttr(b.memberTier)}" oninput="config.brand.memberTier=this.value" />
+            </label>
+            <label>Shipping Address
+              <input type="text" value="${escapeAttr(b.shippingAddress)}" oninput="config.brand.shippingAddress=this.value" />
+            </label>
+            <label>Payment Summary
+              <input type="text" value="${escapeAttr(b.paymentSummary)}" oninput="config.brand.paymentSummary=this.value" />
+            </label>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Theme Colors &amp; Frame</h2>
+          <p class="sub">Customize the entire color system remotely.</p>
+          <div class="grid">
+            ${colorField('Primary Accent (Bag / CTAs)', t.vermilion, 'config.theme.vermilion=this.value')}
+            ${colorField('Deep Hero / Member Card', t.deepTeal, 'config.theme.deepTeal=this.value')}
+            ${colorField('App Canvas', t.canvas, 'config.theme.canvas=this.value')}
+            ${colorField('Desktop Backdrop', t.desktopBackdrop, 'config.theme.desktopBackdrop=this.value')}
+            ${colorField('Ink / Active Pill', t.ink, 'config.theme.ink=this.value')}
+            ${colorField('Muted Text', t.muted, 'config.theme.muted=this.value')}
+          </div>
+          <div style="margin-top:16px" class="toggle-row">
+            <span>Show mobile phone frame on desktop/PC</span>
+            <input type="checkbox" ${t.showDesktopFrame ? 'checked' : ''} onchange="config.theme.showDesktopFrame=this.checked" />
+          </div>
+        </div>`;
+    }
+
+    function renderLayout() {
+      const p = config.promoBanner;
+      const s = config.sections;
+      const catOpts = config.categories.map(c =>
+        `<option value="${escapeAttr(c.id)}" ${p.targetCategoryId === c.id ? 'selected' : ''}>${c.name}</option>`
+      ).join('');
+      const prodOpts = config.products.map(pr =>
+        `<option value="${escapeAttr(pr.id)}" ${s.featuredProductId === pr.id ? 'selected' : ''}>${pr.name}</option>`
+      ).join('');
+
+      document.getElementById('tab-layout').innerHTML = `
+        <div class="card">
+          <h2>Promo Banner</h2>
+          <p class="sub">Control the hero banner at the top of the Home screen.</p>
+          <div class="toggle-row">
+            <span>Show promo banner</span>
+            <input type="checkbox" ${p.visible ? 'checked' : ''} onchange="config.promoBanner.visible=this.checked" />
+          </div>
+          <div class="grid">
+            <label>Banner Title
+              <input type="text" value="${escapeAttr(p.title)}" oninput="config.promoBanner.title=this.value" />
+            </label>
+            <label>Banner Subtitle
+              <input type="text" value="${escapeAttr(p.subtitle)}" oninput="config.promoBanner.subtitle=this.value" />
+            </label>
+            <label>Button Text
+              <input type="text" value="${escapeAttr(p.buttonText)}" oninput="config.promoBanner.buttonText=this.value" />
+            </label>
+            <label>Opens Category
+              <select onchange="config.promoBanner.targetCategoryId=this.value">${catOpts}</select>
+            </label>
+            ${colorField('Banner Background', p.backgroundColor, 'config.promoBanner.backgroundColor=this.value')}
+            ${colorField('Banner Text Color', p.textColor, 'config.promoBanner.textColor=this.value')}
+          </div>
+        </div>
+        <div class="card">
+          <h2>Home Screen Sections</h2>
+          <p class="sub">Toggle sections on/off, rename headings, or swap the featured drop.</p>
+          <div class="toggle-row">
+            <span>Show "New in" carousel</span>
+            <input type="checkbox" ${s.showNewIn ? 'checked' : ''} onchange="config.sections.showNewIn=this.checked" />
+          </div>
+          <div class="grid" style="margin-bottom:14px">
+            <label>New In Section Title
+              <input type="text" value="${escapeAttr(s.newInTitle)}" oninput="config.sections.newInTitle=this.value" />
+            </label>
+          </div>
+          <div class="toggle-row">
+            <span>Show Featured Hero Card</span>
+            <input type="checkbox" ${s.showFeatured ? 'checked' : ''} onchange="config.sections.showFeatured=this.checked" />
+          </div>
+          <div class="grid" style="margin-bottom:14px">
+            <label>Featured Section Title
+              <input type="text" value="${escapeAttr(s.featuredTitle)}" oninput="config.sections.featuredTitle=this.value" />
+            </label>
+            <label>Featured Product
+              <select onchange="config.sections.featuredProductId=this.value">${prodOpts}</select>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <span>Show "Best sellers" grid</span>
+            <input type="checkbox" ${s.showBestSellers ? 'checked' : ''} onchange="config.sections.showBestSellers=this.checked" />
+          </div>
+          <div class="grid">
+            <label>Best Sellers Title
+              <input type="text" value="${escapeAttr(s.bestSellersTitle)}" oninput="config.sections.bestSellersTitle=this.value" />
+            </label>
+          </div>
+        </div>`;
+    }
+
+    function renderProducts() {
+      const catOptsFor = (sel) => config.categories.map(c =>
+        `<option value="${escapeAttr(c.id)}" ${sel === c.id ? 'selected' : ''}>${c.name}</option>`
+      ).join('');
+
+      const cards = config.products.map((p, i) => `
+        <div class="item-card">
+          <div class="item-head">
+            <img class="thumb" style="background:${p.cardColor}" src="${previewSrc(p.imagePath)}" onerror="this.style.opacity=0.25" />
+            <div style="flex:1">
+              <input type="text" style="width:100%;font-weight:700" value="${escapeAttr(p.name)}" oninput="config.products[${i}].name=this.value" />
+              <div style="display:flex;gap:8px;margin-top:6px">
+                <input type="number" style="width:90px" value="${p.price}" oninput="config.products[${i}].price=Number(this.value)||0" />
+                <select style="flex:1" onchange="config.products[${i}].categoryId=this.value">${catOptsFor(p.categoryId)}</select>
+              </div>
+            </div>
+          </div>
+          <label>Image (asset path or https:// URL)
+            <input type="text" value="${escapeAttr(p.imagePath)}" oninput="config.products[${i}].imagePath=this.value" />
+          </label>
+          <label>Card Color
+            <div class="color-row">
+              <input type="color" value="${safeHex(p.cardColor)}" onchange="this.nextElementSibling.value=this.value; config.products[${i}].cardColor=this.value" />
+              <input type="text" value="${escapeAttr(p.cardColor)}" onchange="this.previousElementSibling.value=safeHex(this.value); config.products[${i}].cardColor=this.value" />
+            </div>
+          </label>
+          <label>Sizes (comma-separated)
+            <input type="text" value="${escapeAttr((p.sizes || []).join(', '))}" oninput="config.products[${i}].sizes=this.value.split(',').map(x=>x.trim()).filter(Boolean)" />
+          </label>
+          <label>Description
+            <textarea rows="2" oninput="config.products[${i}].description=this.value">${p.description || ''}</textarea>
+          </label>
+          <div class="checks">
+            <label><input type="checkbox" ${p.inNewIn ? 'checked' : ''} onchange="config.products[${i}].inNewIn=this.checked" /> New in</label>
+            <label><input type="checkbox" ${p.inBestSellers ? 'checked' : ''} onchange="config.products[${i}].inBestSellers=this.checked" /> Best seller</label>
+            <label><input type="checkbox" ${p.isDarkCard ? 'checked' : ''} onchange="config.products[${i}].isDarkCard=this.checked" /> Dark card</label>
+          </div>
+          <button class="btn-danger" onclick="removeProduct(${i})">Delete Product</button>
+        </div>
+      `).join('');
+
+      document.getElementById('tab-products').innerHTML = `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
+            <div>
+              <h2 style="margin:0">Products (${config.products.length})</h2>
+              <p class="sub" style="margin:4px 0 0">Edit prices, images (local or any https:// URL), card colors, and descriptions.</p>
+            </div>
+            <button class="btn-dark" onclick="addProduct()">+ Add Product</button>
+          </div>
+          <div class="item-grid">${cards}</div>
+        </div>`;
+    }
+
+    function addProduct() {
+      config.products.unshift({
+        id: 'prod-' + Date.now(),
+        name: 'New studio piece',
+        price: 99,
+        categoryId: config.categories[0]?.id || 'outerwear',
+        imagePath: 'assets/images/trail_runner.jpg',
+        cardColor: '#CFD8C0',
+        isDarkCard: false,
+        description: 'Added dynamically from the Hollin backend admin panel.',
+        sizes: ['S', 'M', 'L'],
+        material: 'Limited edition',
+        inNewIn: true,
+        inBestSellers: true
+      });
+      renderProducts();
+      showToast('Added product — click Save & Push Live');
+    }
+
+    function removeProduct(index) {
+      config.products.splice(index, 1);
+      renderProducts();
+    }
+
+    function renderCategories() {
+      const cards = config.categories.map((c, i) => `
+        <div class="item-card">
+          <div class="item-head">
+            <img class="thumb" style="background:${c.cardColor}" src="${previewSrc(c.imagePath)}" onerror="this.style.opacity=0.25" />
+            <div style="flex:1">
+              <input type="text" style="width:100%;font-weight:700" value="${escapeAttr(c.name)}" oninput="config.categories[${i}].name=this.value" />
+              <input type="number" style="width:100%;margin-top:6px" value="${c.count}" oninput="config.categories[${i}].count=Number(this.value)||0" />
+            </div>
+          </div>
+          <label>Image (asset path or https:// URL)
+            <input type="text" value="${escapeAttr(c.imagePath)}" oninput="config.categories[${i}].imagePath=this.value" />
+          </label>
+          <label>Card Color
+            <div class="color-row">
+              <input type="color" value="${safeHex(c.cardColor)}" onchange="this.nextElementSibling.value=this.value; config.categories[${i}].cardColor=this.value" />
+              <input type="text" value="${escapeAttr(c.cardColor)}" onchange="this.previousElementSibling.value=safeHex(this.value); config.categories[${i}].cardColor=this.value" />
+            </div>
+          </label>
+          <button class="btn-danger" onclick="removeCategory(${i})">Delete Category</button>
+        </div>
+      `).join('');
+
+      document.getElementById('tab-categories').innerHTML = `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
+            <div>
+              <h2 style="margin:0">Categories (${config.categories.length})</h2>
+              <p class="sub" style="margin:4px 0 0">Shown in the Menu tab of the app.</p>
+            </div>
+            <button class="btn-dark" onclick="addCategory()">+ Add Category</button>
+          </div>
+          <div class="item-grid">${cards}</div>
+        </div>`;
+    }
+
+    function addCategory() {
+      config.categories.push({
+        id: 'cat-' + Date.now(),
+        name: 'Accessories',
+        count: 8,
+        imagePath: 'assets/images/eyewear.jpg',
+        cardColor: '#FBE97A',
+        isDarkCard: false
+      });
+      renderCategories();
+      showToast('Added category — click Save & Push Live');
+    }
+
+    function removeCategory(index) {
+      config.categories.splice(index, 1);
+      renderCategories();
+    }
+
+    function renderOrders() {
+      const html = orders.length === 0
+        ? '<p class="empty">No orders placed from the app yet. Place an order in the Bag sheet to see it appear here live!</p>'
+        : orders.map(o => `
+          <div class="order-card">
+            <div class="order-head">
+              <span>${o.id} · ${o.status || 'Confirmed'}</span>
+              <span>${config.brand.currencySymbol}${o.total ?? 0}</span>
+            </div>
+            <div style="font-size:12.5px;color:#6f6f6b;margin-bottom:6px">${new Date(o.createdAt).toLocaleString()}</div>
+            <div style="font-size:13.5px">${(o.items || []).map(it => `${it.quantity}× ${it.name} (${it.size})`).join(', ')}</div>
+          </div>
+        `).join('');
+
+      document.getElementById('tab-orders').innerHTML = `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <h2 style="margin:0">Live Orders (${orders.length})</h2>
+            <button class="btn-ghost" onclick="loadOrders()">Refresh</button>
+          </div>
+          ${html}
+        </div>`;
+    }
+
+    function renderJson() {
+      document.getElementById('tab-json').innerHTML = `
+        <div class="card">
+          <h2>Raw Config JSON</h2>
+          <p class="sub">Advanced mode: edit the entire backend JSON payload and push it live to every connected app.</p>
+          <textarea class="json-box" id="jsonEditor">${JSON.stringify(config, null, 2)}</textarea>
+          <div style="margin-top:12px;display:flex;gap:10px">
+            <button class="btn-primary" onclick="saveRawJson()">Apply JSON &amp; Push Live</button>
+          </div>
+        </div>`;
+    }
+
+    async function saveConfig() {
+      const res = await fetch('/api/config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(config)
+      });
+      if (!res.ok) return showToast('Save failed!');
+      config = await res.json();
+      renderAll();
+      showToast(`Saved v${config.version} — pushed live to app!`);
+    }
+
+    async function saveRawJson() {
+      try {
+        const parsed = JSON.parse(document.getElementById('jsonEditor').value);
+        config = parsed;
+        await saveConfig();
+      } catch (e) {
+        showToast('Invalid JSON: ' + e.message);
+      }
+    }
+
+    async function resetConfig() {
+      const res = await fetch('/api/reset', { method: 'POST' });
+      config = await res.json();
+      renderAll();
+      showToast('Reset to default Hollin config!');
+    }
+
+    load();
+  </script>
+</body>
+</html>
