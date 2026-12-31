@@ -224,49 +224,6 @@ class _StorefrontShellState extends State<StorefrontShell>
     );
   }
 
-  Future<void> _showServerSettingsDialog() async {
-    final controller = TextEditingController(text: _store.serverUrl);
-    final updated = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Backend server URL'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            hintText: 'http://localhost:8080',
-            helperText: 'Android emulator: http://10.0.2.2:8080',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(controller.text),
-            child: const Text('Connect'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-
-    if (updated != null && mounted) {
-      final ok = await _store.updateServerUrl(updated);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(
-            ok
-                ? 'Connected to ${_store.serverUrl} (v${_store.config.version})'
-                : 'Could not reach ${_store.serverUrl} — using cached defaults.',
-          ),
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -1170,85 +1127,6 @@ class _StorefrontShellState extends State<StorefrontShell>
             ),
           ),
           const SizedBox(height: 18),
-
-          // Live Backend Control Card
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: t.subtleSurface,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: _store.isConnected
-                            ? const Color(0xFF1DB954)
-                            : const Color(0xFFE07A5F),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _store.isConnected
-                            ? 'Live Backend · v${_store.config.version}'
-                            : 'Offline · Using bundled defaults',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: t.ink,
-                        ),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        final ok = await _store.syncNow();
-                        if (!mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            behavior: SnackBarBehavior.floating,
-                            content: Text(
-                              ok
-                                  ? 'Synced live v${_store.config.version}'
-                                  : 'Backend unreachable at ${_store.serverUrl}',
-                            ),
-                          ),
-                        );
-                      },
-                      child: const Text('Sync'),
-                    ),
-                  ],
-                ),
-                Text(
-                  _store.serverUrl,
-                  style: TextStyle(fontSize: 12.5, color: t.muted),
-                ),
-                const SizedBox(height: 6),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: GestureDetector(
-                    onTap: _showServerSettingsDialog,
-                    child: Text(
-                      'Change server URL',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: t.vermilion,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
           if (user == null)
             _ProfileRow(
               icon: Icons.login_rounded,
