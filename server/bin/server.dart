@@ -114,6 +114,37 @@ Future<void> main() async {
         stdout.writeln('  [*] Standard RBAC roles & catalog seeded.');
       }
 
+      // If the database has zero ACTIVE products (e.g. legacy JSON bootstrap imported them inactive),
+      // activate all seeded categories & products once so the storefront isn't empty on first launch.
+      final activeProdRes = await database.execute(
+        'SELECT COUNT(*) AS c FROM products WHERE is_active = 1',
+      );
+      final activeProdCount = int.tryParse(
+            activeProdRes.rows.first.colByName('c')?.toString() ?? '0',
+          ) ??
+          0;
+      if (activeProdCount == 0) {
+        final totalProdRes = await database.execute(
+          'SELECT COUNT(*) AS c FROM products',
+        );
+        final totalProdCount = int.tryParse(
+              totalProdRes.rows.first.colByName('c')?.toString() ?? '0',
+            ) ??
+            0;
+        if (totalProdCount == 0) {
+          await migrationRunner.migrateExistingJsonData(
+            serverDir: env.serverDir,
+          );
+        }
+        await database.execute(
+          'UPDATE categories SET is_active = 1 WHERE is_active = 0',
+        );
+        await database.execute(
+          'UPDATE products SET is_active = 1 WHERE is_active = 0',
+        );
+        stdout.writeln('  [*] Activated seeded catalog categories & products.');
+      }
+
       // Ensure at least one Owner/Admin account exists when ADMIN_PASSWORD is set.
       final adminCountRes = await database.execute(
         "SELECT COUNT(*) AS c FROM users WHERE role = 'admin'",
