@@ -62,6 +62,14 @@ class ServerEnv {
       return fallback;
     }
 
+    String getVarAny(List<String> keys, [String fallback = '']) {
+      for (final key in keys) {
+        final v = getVar(key);
+        if (v.isNotEmpty) return v;
+      }
+      return fallback;
+    }
+
     final rawDataDir = getVar('DATA_DIR');
     final dataDir = rawDataDir.isEmpty
         ? serverDir
@@ -99,11 +107,11 @@ class ServerEnv {
       jwtExpiresHours: jwtHours < 1 ? 1 : jwtHours,
       appEnv: appEnv,
       corsOrigins: corsOrigins,
-      dbHost: getVar('DB_HOST', '127.0.0.1'),
-      dbPort: int.tryParse(getVar('DB_PORT', '3306')) ?? 3306,
-      dbName: getVar('DB_NAME', 'ecommerce_db'),
-      dbUser: getVar('DB_USER', 'root'),
-      dbPassword: getVar('DB_PASSWORD'),
+      dbHost: getVarAny(const ['DB_HOST', 'MYSQLHOST'], '127.0.0.1'),
+      dbPort: int.tryParse(getVarAny(const ['DB_PORT', 'MYSQLPORT'], '3306')) ?? 3306,
+      dbName: getVarAny(const ['DB_NAME', 'MYSQLDATABASE'], 'ecommerce_db'),
+      dbUser: getVarAny(const ['DB_USER', 'MYSQLUSER'], 'root'),
+      dbPassword: getVarAny(const ['DB_PASSWORD', 'MYSQLPASSWORD']),
       dbSsl: getVar('DB_SSL', 'false').toLowerCase() == 'true',
       dbMaxConnections: maxConn < 1 ? 1 : maxConn,
       dbTimeoutMs: timeoutMs < 1000 ? 1000 : timeoutMs,

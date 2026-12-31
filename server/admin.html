@@ -403,6 +403,77 @@
     }
     .data-table tr:last-child td { border-bottom: none; }
 
+    .notif-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .notif-grid { grid-template-columns: 1fr; }
+    }
+
+    .theme-preview-card {
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      background: #f4f4f1;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .theme-preview-phone {
+      max-width: 340px;
+      margin: 0 auto;
+      border-radius: 22px;
+      padding: 14px;
+      border: 4px solid #1e1e1e;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+      transition: background 0.15s ease, color 0.15s ease, border-width 0.15s ease;
+    }
+    .theme-preview-hero {
+      border-radius: 14px;
+      padding: 14px;
+      color: #ffffff;
+      margin-bottom: 12px;
+    }
+    .theme-preview-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .theme-preview-pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .theme-preview-btn {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .error-banner {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--err-bg);
+      color: var(--err-ink);
+      border: 1px solid #f7c7bc;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
     /* Planned section layout (no fake data) */
     .planned-grid {
       display: grid;
@@ -1440,7 +1511,7 @@
         <div class="nav-group">
           <div class="nav-group-label">Overview</div>
           <button class="tab active" data-tab="dashboard" type="button" aria-current="page"><span>Dashboard</span><span class="tab-pill tab-pill-live">Live</span></button>
-          <button class="tab" data-tab="analytics" type="button"><span>Analytics</span><span class="tab-pill tab-pill-soon">Soon</span></button>
+          <button class="tab" data-tab="analytics" type="button"><span>Analytics</span><span class="tab-pill tab-pill-live">Live</span></button>
         </div>
         <div class="nav-group">
           <div class="nav-group-label">Store Management</div>
@@ -1455,9 +1526,9 @@
         </div>
         <div class="nav-group">
           <div class="nav-group-label">Marketing</div>
-          <button class="tab" data-tab="coupons" type="button"><span>Coupons</span><span class="tab-pill tab-pill-soon">Soon</span></button>
+          <button class="tab" data-tab="coupons" type="button"><span>Coupons</span><span class="tab-pill tab-pill-live">Live</span></button>
           <button class="tab" data-tab="layout" type="button"><span>Promo &amp; Sections</span><span class="tab-pill tab-pill-live">Live</span></button>
-          <button class="tab" data-tab="reviews" type="button"><span>Reviews</span><span class="tab-pill tab-pill-soon">Soon</span></button>
+          <button class="tab" data-tab="reviews" type="button"><span>Reviews</span><span class="tab-pill tab-pill-live">Live</span></button>
         </div>
         <div class="nav-group">
           <div class="nav-group-label">Customization</div>
@@ -1465,10 +1536,10 @@
         </div>
         <div class="nav-group">
           <div class="nav-group-label">System</div>
-          <button class="tab" data-tab="notifications" type="button"><span>Notifications</span><span class="tab-pill tab-pill-soon">Soon</span></button>
-          <button class="tab" data-tab="roles" type="button"><span>Admin Roles</span><span class="tab-pill tab-pill-soon">Soon</span></button>
-          <button class="tab" data-tab="logs" type="button"><span>Activity Logs</span><span class="tab-pill tab-pill-soon">Soon</span></button>
-          <button class="tab" data-tab="settings" type="button"><span>Settings</span><span class="tab-pill tab-pill-soon">Soon</span></button>
+          <button class="tab" data-tab="notifications" type="button"><span>Notifications</span><span class="tab-pill tab-pill-live">Live</span></button>
+          <button class="tab" data-tab="roles" type="button"><span>Admin Roles</span><span class="tab-pill tab-pill-live">Live</span></button>
+          <button class="tab" data-tab="logs" type="button"><span>Activity Logs</span><span class="tab-pill tab-pill-live">Live</span></button>
+          <button class="tab" data-tab="settings" type="button"><span>Settings</span><span class="tab-pill tab-pill-live">Live</span></button>
           <button class="tab" data-tab="json" type="button"><span>Raw JSON</span><span class="tab-pill tab-pill-live">Live</span></button>
         </div>
       </nav>
@@ -1491,6 +1562,9 @@
         </div>
         <div class="header-actions">
           <span class="admin-email-pill" id="adminEmailLabel"></span>
+          <button class="btn-ghost btn-sm" id="btnNotifBell" type="button" title="Notifications" aria-label="Notifications" style="position:relative">
+            &#128276; <span id="notifBellBadge" style="display:none;background:#c2410c;color:#fff;border-radius:999px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:2px">0</span>
+          </button>
           <button class="btn-ghost btn-sm" id="btnResetConfig" type="button">Reset Theme</button>
           <button class="btn-primary btn-sm" id="btnSaveConfig" type="button">Save Theme</button>
           <button class="btn-ghost btn-sm" id="btnSignOut" type="button">Sign out</button>
@@ -1553,7 +1627,7 @@
   </div>
 
   <!-- Generic Modal Container (Product Preview / Bulk Price / CSV Import) -->
-  <div id="customModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true">
+  <div id="customModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-label="Dialog">
     <div class="preview-modal" id="customModalBody"></div>
   </div>
 
@@ -1563,6 +1637,8 @@
     const ORDER_STATUSES = ['pending', 'confirmed', 'processing', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled', 'returned', 'refunded'];
 
     let config = null;
+    let configError = '';
+    let adminAccess = null;
     let adminProducts = [];
     let adminCategories = [];
     let adminOrders = [];
@@ -1583,6 +1659,13 @@
     let adminReturns = [];
     let adminRefunds = [];
     let returnsSubTab = 'returns';
+    let returnsError = '';
+    let adminCoupons = [];
+    let adminBanners = [];
+    let adminReviews = [];
+    let reviewAverages = [];
+    let reviewRatingFilter = 'all';
+    let reviewStatusFilter = 'all';
     let adminShipments = [];
     let orderSearch = '';
     let orderStatusFilter = 'all';
@@ -1648,6 +1731,57 @@
         return '/' + s.replace(/^\/+/, '');
       }
       return '';
+    }
+
+    function safeHttpUrl(raw, opts = {}) {
+      const s = String(raw ?? '').trim();
+      if (!s || /[\r\n\t\\]/.test(s)) return '';
+      if (opts.allowRelative && s.startsWith('/') && !s.startsWith('//')) {
+        try {
+          const u = new URL(s, window.location.origin);
+          if (u.origin === window.location.origin && (u.protocol === 'https:' || u.protocol === 'http:')) {
+            return u.pathname + u.search + u.hash;
+          }
+        } catch {
+          return '';
+        }
+        return '';
+      }
+      try {
+        const u = new URL(s);
+        return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+      } catch {
+        return '';
+      }
+    }
+
+    function isOwnerAdmin() {
+      return !!(adminAccess && (
+        adminAccess.isSuperAdmin === true ||
+        adminAccess.roleSlug === 'owner' ||
+        adminAccess.roleSlug === 'super_admin'
+      ));
+    }
+
+    function applyRbacUiGuards() {
+      const owner = isOwnerAdmin();
+      const saveBtn = document.getElementById('btnSaveConfig');
+      const resetBtn = document.getElementById('btnResetConfig');
+      const jsonTab = document.querySelector('#tabBar .tab[data-tab="json"]');
+      if (saveBtn) {
+        saveBtn.classList.toggle('hidden', !owner);
+        saveBtn.disabled = !owner;
+      }
+      if (resetBtn) {
+        resetBtn.classList.toggle('hidden', !owner);
+        resetBtn.disabled = !owner;
+      }
+      if (jsonTab) {
+        jsonTab.classList.toggle('hidden', !owner);
+      }
+      if (!owner && currentTab === 'json') {
+        switchTab('dashboard');
+      }
     }
 
     // Delegated capture-phase image error handler (avoids inline onerror= attributes).
@@ -1723,6 +1857,10 @@
       if (e.key === 'Escape') {
         if (!document.getElementById('appDialog')?.classList.contains('hidden')) {
           closeDialog(false);
+        } else if (!document.getElementById('customModal')?.classList.contains('hidden')) {
+          closeCustomModal();
+        } else if (!document.getElementById('productDrawer')?.classList.contains('hidden')) {
+          closeProductDrawer();
         } else {
           closeSidebar();
         }
@@ -1805,11 +1943,9 @@
         headers['Content-Type'] = 'application/json';
       }
       const res = await fetch(url, Object.assign({}, options, { headers }));
-      if ((res.status === 401 || res.status === 403) && url.startsWith('/api/admin/')) {
+      if (res.status === 401 && url.startsWith('/api/admin/')) {
         clearSession();
-        const msg = res.status === 403
-          ? 'Administrator role required'
-          : 'Your session has expired. Please sign in again.';
+        const msg = 'Your session has expired. Please sign in again.';
         showAuthGate(msg);
         throw new Error(msg);
       }
@@ -1870,12 +2006,14 @@
 
     document.getElementById('btnSignOut').addEventListener('click', () => {
       clearSession();
+      adminAccess = null;
       adminProducts = [];
       adminCategories = [];
       adminOrders = [];
       dashboardData = null;
       dashboardError = '';
       config = null;
+      configError = '';
       showAuthGate();
     });
 
@@ -1890,7 +2028,7 @@
 
     const NAV_META = {
       dashboard: { group: 'Overview', title: 'Dashboard', live: true },
-      analytics: { group: 'Overview', title: 'Analytics', live: false },
+      analytics: { group: 'Overview', title: 'Analytics', live: true },
       products: { group: 'Store Management', title: 'Products', live: true },
       categories: { group: 'Store Management', title: 'Categories', live: true },
       inventory: { group: 'Store Management', title: 'Inventory', live: true },
@@ -1899,112 +2037,22 @@
       payments: { group: 'Store Management', title: 'Payments', live: true },
       shipping: { group: 'Store Management', title: 'Shipping', live: true },
       returns: { group: 'Store Management', title: 'Returns & Refunds', live: true },
-      coupons: { group: 'Marketing', title: 'Coupons', live: false },
+      coupons: { group: 'Marketing', title: 'Coupons', live: true },
       layout: { group: 'Marketing', title: 'Promo & Sections', live: true },
-      reviews: { group: 'Marketing', title: 'Reviews', live: false },
+      reviews: { group: 'Marketing', title: 'Reviews', live: true },
       brand: { group: 'Customization', title: 'Brand & Theme', live: true },
-      notifications: { group: 'System', title: 'Notifications', live: false },
-      roles: { group: 'System', title: 'Admin Roles', live: false },
-      logs: { group: 'System', title: 'Activity Logs', live: false },
-      settings: { group: 'System', title: 'Settings', live: false },
+      notifications: { group: 'System', title: 'Notifications', live: true },
+      roles: { group: 'System', title: 'Admin Roles', live: true },
+      logs: { group: 'System', title: 'Activity Logs', live: true },
+      settings: { group: 'System', title: 'Settings', live: true },
       json: { group: 'System', title: 'Raw JSON', live: true },
     };
 
-    const PLANNED_SECTIONS = {
-      analytics: {
-        summary: 'Sales trends, revenue breakdown by category, top-selling SKUs, and order conversion insights backed by MySQL.',
-        tables: ['orders (existing)', 'order_items (existing)', 'categories (existing)', 'payments (existing)'],
-        endpoints: ['GET /api/admin/analytics/sales', 'GET /api/admin/analytics/top-products'],
-        note: 'Requires server-side date-range SQL aggregation endpoints before rendering charts.',
-        links: [{ tab: 'orders', label: 'View Live Orders' }],
-      },
-      coupons: {
-        summary: 'Percentage and fixed-amount discount codes with min-spend rules, usage limits, expiry dates, and checkout validation.',
-        tables: ['coupons (new table)', 'coupon_redemptions (new table)'],
-        endpoints: ['GET /api/admin/coupons', 'POST /api/admin/coupons', 'PATCH /api/admin/coupons/:id'],
-        note: 'Requires backend checkout integration so discounts are computed authoritatively on the server.',
-        links: [{ tab: 'layout', label: 'Edit Promo Banner' }],
-      },
-      reviews: {
-        summary: 'Moderation queue for customer ratings and verified-purchase reviews across dresses and watches.',
-        tables: ['reviews (existing)', 'products (existing)', 'users (existing)'],
-        endpoints: ['GET /api/admin/reviews', 'DELETE /api/admin/reviews/:id'],
-        note: 'The `reviews` table already exists in schema.sql. Backend CRUD and Flutter review UI are pending.',
-        links: [{ tab: 'products', label: 'View Products' }],
-      },
-      notifications: {
-        summary: 'Operational alert center for new orders, low-stock variants, pending returns, and system events.',
-        tables: ['notifications (new table)'],
-        endpoints: ['GET /api/admin/notifications', 'PATCH /api/admin/notifications/:id/read'],
-        note: 'Will be backed by persistent MySQL rows so read/unread states survive restarts.',
-        links: [{ tab: 'orders', label: 'Check Latest Orders' }],
-      },
-      roles: {
-        summary: 'Role-based access control management for administrator accounts and permission auditing.',
-        tables: ['users (existing)', 'roles / permissions (optional expansion)'],
-        endpoints: ['GET /api/admin/roles', 'PATCH /api/admin/users/:id/role'],
-        note: 'Currently enforced with `customer` and `admin` roles in `users.role` and JWT RBAC middleware.',
-        links: [],
-      },
-      logs: {
-        summary: 'Immutable audit trail recording admin logins, catalog updates, price changes, and order status transitions.',
-        tables: ['activity_logs (new table)'],
-        endpoints: ['GET /api/admin/activity-logs'],
-        note: 'Will log actor `user_id`, action, entity type/ID, JSON diff, and timestamp inside Shelf handlers.',
-        links: [],
-      },
-      settings: {
-        summary: 'Storefront operational settings, currency defaults, order policies, and environment health summary (without secrets).',
-        tables: ['store_settings (planned MySQL migration from store_config.json)'],
-        endpoints: ['GET /api/admin/settings', 'PUT /api/admin/settings', 'GET /api/health/db'],
-        note: 'Storefront brand/theme/promo settings are currently stored in `server/store_config.json` and editable under Brand & Theme / Raw JSON.',
-        links: [{ tab: 'brand', label: 'Open Brand & Theme' }, { tab: 'json', label: 'Open Raw JSON' }],
-      },
-    };
-
-    function renderPlannedSection(tab) {
-      const meta = NAV_META[tab];
-      const spec = PLANNED_SECTIONS[tab];
-      const container = document.getElementById('tab-' + tab);
-      if (!container || !meta || !spec) return;
-
-      const tablesHtml = spec.tables.map(t => `<li><span class="planned-code">${escapeHtml(t)}</span></li>`).join('');
-      const endpointsHtml = spec.endpoints.map(ep => `<li><span class="planned-code">${escapeHtml(ep)}</span></li>`).join('');
-      const linksHtml = spec.links.map(l =>
-        `<button type="button" class="btn-ghost btn-sm" data-goto-tab="${escapeHtml(l.tab)}">${escapeHtml(l.label)}</button>`
-      ).join('');
-
-      container.innerHTML = `
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px">
-                <h2 style="margin:0">${escapeHtml(meta.title)}</h2>
-                <span class="badge badge-neutral">Foundation Ready &middot; API Pending</span>
-              </div>
-              <p class="sub">${escapeHtml(spec.summary)}</p>
-            </div>
-          </div>
-          <p style="margin:0;font-size:13.5px;color:var(--ink);line-height:1.55">${escapeHtml(spec.note)}</p>
-          <div class="planned-grid">
-            <div class="planned-box">
-              <h3>Database Tables</h3>
-              <ul class="planned-list">${tablesHtml}</ul>
-            </div>
-            <div class="planned-box">
-              <h3>Planned Shelf API Endpoints</h3>
-              <ul class="planned-list">${endpointsHtml}</ul>
-            </div>
-          </div>
-          ${linksHtml ? `<div class="planned-actions">${linksHtml}</div>` : ''}
-        </div>`;
-
-      container.querySelectorAll('[data-goto-tab]').forEach(btn => {
-        btn.addEventListener('click', () => switchTab(btn.dataset.gotoTab));
-      });
-    }
-
     function switchTab(tab) {
+      if (tab === 'json' && adminAccess && !isOwnerAdmin()) {
+        showToast('Owner role required to edit Raw JSON config.', 'error');
+        return;
+      }
       const meta = NAV_META[tab] || NAV_META.products;
       currentTab = tab;
       document.querySelectorAll('.tab').forEach(b => {
@@ -2024,18 +2072,53 @@
 
       closeSidebar();
 
-      if (PLANNED_SECTIONS[tab]) {
-        renderPlannedSection(tab);
-        return;
-      }
       if (tab === 'dashboard') {
         renderDashboard();
         loadDashboard();
         return;
       }
+      if (tab === 'analytics') {
+        renderAnalytics();
+        loadAnalytics();
+        return;
+      }
+      if (tab === 'notifications') {
+        renderNotifications();
+        loadNotifications(false);
+        return;
+      }
+      if (tab === 'roles') {
+        renderRoles();
+        loadRoles();
+        return;
+      }
+      if (tab === 'logs') {
+        renderLogs();
+        loadLogs();
+        return;
+      }
+      if (tab === 'settings') {
+        renderSettings();
+        loadSettings();
+        return;
+      }
       if (tab === 'inventory') {
         renderInventory();
         loadInventory();
+        return;
+      }
+      if (tab === 'coupons') {
+        renderCoupons();
+        loadCoupons();
+        return;
+      }
+      if (tab === 'reviews') {
+        renderReviews();
+        loadReviews();
+        return;
+      }
+      if (tab === 'layout') {
+        loadBanners().then(() => renderLayout());
         return;
       }
       if (tab === 'payments') {
@@ -2652,11 +2735,30 @@
     }
 
     // ── Bootstrap & Data Loaders ───────────────────────────────
+    async function loadAdminPermissions() {
+      try {
+        const res = await adminFetch('/api/admin/auth/permissions');
+        if (!res.ok) {
+          adminAccess = null;
+          showToast(await parseErrorMessage(res), 'error');
+          applyRbacUiGuards();
+          return;
+        }
+        const payload = await res.json();
+        adminAccess = payload?.data ?? payload;
+      } catch (err) {
+        adminAccess = null;
+        if (getToken()) showToast(err.message || 'Failed to load admin permissions', 'error');
+      }
+      applyRbacUiGuards();
+    }
+
     async function bootstrapAdmin() {
       showAdminShell();
       currentTab = 'dashboard';
       try {
-        await Promise.all([loadConfig(), loadDashboard(), loadCatalog(), loadOrders()]);
+        await loadAdminPermissions();
+        await Promise.all([loadConfig(), loadDashboard(), loadCatalog(), loadOrders(), refreshNotifBadge(true)]);
         renderAll();
       } catch (err) {
         if (getToken()) showToast(err.message || 'Failed to load admin data', 'error');
@@ -2664,10 +2766,19 @@
     }
 
     async function loadConfig() {
-      const res = await fetch('/api/config');
-      if (res.ok) {
+      try {
+        const res = await fetch('/api/config');
+        if (!res.ok) {
+          configError = await parseErrorMessage(res);
+          showToast('Failed to load storefront config: ' + configError, 'error');
+          return;
+        }
         config = await res.json();
+        configError = '';
         updateBrandChrome();
+      } catch (err) {
+        configError = err.message || 'Could not reach server for storefront config.';
+        showToast('Failed to load storefront config: ' + configError, 'error');
       }
     }
 
@@ -2741,11 +2852,11 @@
       renderProducts();
       renderCategories();
       renderOrders();
+      renderBrand();
       if (config) {
-        renderBrand();
         renderLayout();
-        renderJson();
       }
+      renderJson();
     }
 
     // ── Field Helpers ──────────────────────────────────────────
@@ -2915,25 +3026,25 @@
           </div>
 
           <div class="filter-grid">
-            <input type="text" id="productSearchInput" placeholder="Search name, SKU, slug, brand..." value="${escapeHtml(productSearch)}" />
-            <select id="productCategorySelect">
+            <input type="text" id="productSearchInput" aria-label="Search products" placeholder="Search name, SKU, slug, brand..." value="${escapeHtml(productSearch)}" />
+            <select id="productCategorySelect" aria-label="Filter products by category">
               <option value="all" ${productCategoryFilter === 'all' ? 'selected' : ''}>All categories</option>
               ${catFilterOpts}
             </select>
-            <select id="productStatusSelect">
+            <select id="productStatusSelect" aria-label="Filter products by status">
               <option value="all" ${productStatusFilter === 'all' ? 'selected' : ''}>All statuses</option>
               <option value="active" ${productStatusFilter === 'active' ? 'selected' : ''}>Active</option>
               <option value="inactive" ${productStatusFilter === 'inactive' ? 'selected' : ''}>Inactive</option>
               <option value="archived" ${productStatusFilter === 'archived' ? 'selected' : ''}>Archived</option>
             </select>
-            <select id="productStockSelect">
+            <select id="productStockSelect" aria-label="Filter products by stock">
               <option value="all" ${productStockFilter === 'all' ? 'selected' : ''}>All stock</option>
               <option value="in_stock" ${productStockFilter === 'in_stock' ? 'selected' : ''}>In stock (&gt;0)</option>
               <option value="low" ${productStockFilter === 'low' ? 'selected' : ''}>Low stock (1–5)</option>
               <option value="out" ${productStockFilter === 'out' ? 'selected' : ''}>Out of stock (0)</option>
             </select>
-            <input type="number" id="productMinPriceInput" min="0" step="1" placeholder="Min price" value="${escapeHtml(productMinPrice)}" />
-            <input type="number" id="productMaxPriceInput" min="0" step="1" placeholder="Max price" value="${escapeHtml(productMaxPrice)}" />
+            <input type="number" id="productMinPriceInput" aria-label="Minimum price" min="0" step="1" placeholder="Min price" value="${escapeHtml(productMinPrice)}" />
+            <input type="number" id="productMaxPriceInput" aria-label="Maximum price" min="0" step="1" placeholder="Max price" value="${escapeHtml(productMaxPrice)}" />
             <button type="button" class="btn-ghost btn-sm" id="btnResetProdFilters">Reset</button>
           </div>
 
@@ -3996,7 +4107,7 @@
         </div>` : '';
 
       const rowsHtml = inventoryItems.length === 0
-        ? '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:24px">No variants match the current filter.</td></tr>'
+        ? '<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:24px">No variants match the current filter.</td></tr>'
         : inventoryItems.map(it => {
           const vid = Number(it.variantId);
           const statusCls = it.status === 'out_of_stock' ? 'badge-inactive' : (it.status === 'low_stock' ? 'badge-pending' : 'badge-active');
@@ -4046,8 +4157,8 @@
           </div>
 
           <div class="filter-grid">
-            <input type="text" id="invSearchInput" placeholder="Search product, SKU, size, colour..." value="${escapeHtml(inventorySearch)}" />
-            <select id="invStatusSelect">
+            <input type="text" id="invSearchInput" aria-label="Search inventory" placeholder="Search product, SKU, size, colour..." value="${escapeHtml(inventorySearch)}" />
+            <select id="invStatusSelect" aria-label="Filter inventory by stock status">
               <option value="all" ${inventoryStatusFilter === 'all' ? 'selected' : ''}>All stock statuses</option>
               <option value="low" ${inventoryStatusFilter === 'low' ? 'selected' : ''}>Low stock alerts</option>
               <option value="out" ${inventoryStatusFilter === 'out' ? 'selected' : ''}>Out of stock alerts</option>
@@ -4061,7 +4172,7 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th><input type="checkbox" id="chkInvAll" ${allSel ? 'checked' : ''} /></th>
+                  <th><input type="checkbox" id="chkInvAll" aria-label="Select all inventory variants" ${allSel ? 'checked' : ''} /></th>
                   <th>Image</th><th>Product</th><th>SKU</th><th>Variant</th>
                   <th>Available</th><th>Reserved</th><th>Threshold</th><th>Status</th><th>Updated</th><th>Actions</th>
                 </tr>
@@ -4295,10 +4406,10 @@
           </div>
 
           <div class="filter-grid">
-            <input type="text" id="orderSearchInput" placeholder="Search Order ID, customer, phone, tracking..." value="${escapeHtml(orderSearch)}" />
-            <select id="orderStatusFilterSelect">${statusOpts}</select>
-            <input type="date" id="orderStartInput" value="${escapeHtml(orderStartDate)}" style="padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-alt)" />
-            <input type="date" id="orderEndInput" value="${escapeHtml(orderEndDate)}" style="padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-alt)" />
+            <input type="text" id="orderSearchInput" aria-label="Search orders" placeholder="Search Order ID, customer, phone, tracking..." value="${escapeHtml(orderSearch)}" />
+            <select id="orderStatusFilterSelect" aria-label="Filter orders by status">${statusOpts}</select>
+            <input type="date" id="orderStartInput" aria-label="Order start date" value="${escapeHtml(orderStartDate)}" style="padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-alt)" />
+            <input type="date" id="orderEndInput" aria-label="Order end date" value="${escapeHtml(orderEndDate)}" style="padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-alt)" />
             <button type="button" class="btn-forest btn-sm" id="btnApplyOrderFilters">Apply</button>
             <button type="button" class="btn-ghost btn-sm" id="btnResetOrderFilters">Reset</button>
           </div>
@@ -4638,19 +4749,19 @@
           </div>
 
           <div class="filter-grid">
-            <input type="text" id="custSearchInput" placeholder="Search ID, name, email, phone..." value="${escapeHtml(custSearch)}" />
-            <select id="custStatusSelect">
+            <input type="text" id="custSearchInput" aria-label="Search customers" placeholder="Search ID, name, email, phone..." value="${escapeHtml(custSearch)}" />
+            <select id="custStatusSelect" aria-label="Filter customers by status">
               <option value="all" ${custStatusFilter === 'all' ? 'selected' : ''}>All statuses</option>
               <option value="active" ${custStatusFilter === 'active' ? 'selected' : ''}>Active</option>
               <option value="suspended" ${custStatusFilter === 'suspended' ? 'selected' : ''}>Suspended</option>
             </select>
-            <select id="custSegmentSelect">
+            <select id="custSegmentSelect" aria-label="Filter customers by segment">
               <option value="all" ${custSegmentFilter === 'all' ? 'selected' : ''}>All segments</option>
               <option value="repeat" ${custSegmentFilter === 'repeat' ? 'selected' : ''}>Repeat customers</option>
               <option value="high_value" ${custSegmentFilter === 'high_value' ? 'selected' : ''}>High-value customers</option>
             </select>
-            <input type="date" id="custStartInput" value="${escapeHtml(custStartDate)}" style="padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-alt)" />
-            <input type="date" id="custEndInput" value="${escapeHtml(custEndDate)}" style="padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-alt)" />
+            <input type="date" id="custStartInput" aria-label="Customer registration start date" value="${escapeHtml(custStartDate)}" style="padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-alt)" />
+            <input type="date" id="custEndInput" aria-label="Customer registration end date" value="${escapeHtml(custEndDate)}" style="padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-alt)" />
             <button type="button" class="btn-forest btn-sm" id="btnCustApply">Apply</button>
             <button type="button" class="btn-ghost btn-sm" id="btnCustReset">Reset</button>
           </div>
@@ -4827,6 +4938,281 @@
       showToast('Exported hollin-customers.csv', 'ok');
     }
 
+    // ── Coupons Tab (Live MySQL Marketing) ──────────────────────
+    async function loadCoupons() {
+      const res = await adminFetch('/api/admin/coupons');
+      if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+      const d = await res.json();
+      adminCoupons = d.data?.coupons || [];
+      if (currentTab === 'coupons') renderCoupons();
+    }
+
+    function renderCoupons() {
+      const container = document.getElementById('tab-coupons');
+      if (!container) return;
+      const rows = adminCoupons.length === 0
+        ? '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">No coupons created yet.</td></tr>'
+        : adminCoupons.map(c => {
+          const valLbl = c.discountType === 'free_shipping'
+            ? 'Free Shipping'
+            : (c.discountType === 'percent' ? `${c.discountValue}% off` : `${money(c.discountValue)} off`);
+          const scope = c.productName ? `Product: ${c.productName}` : (c.categoryName ? `Category: ${c.categoryName}` : (c.firstOrderOnly ? 'First order only' : 'All orders'));
+          return `
+            <tr>
+              <td style="font-family:ui-monospace,Consolas,monospace;font-weight:700">${escapeHtml(c.code)}<div class="entity-submeta" style="font-family:sans-serif;font-weight:400">${escapeHtml(c.name)}</div></td>
+              <td><strong>${escapeHtml(valLbl)}</strong>${c.maxDiscountAmount ? `<div class="entity-submeta">Max: ${escapeHtml(money(c.maxDiscountAmount))}</div>` : ''}</td>
+              <td>${escapeHtml(money(c.minOrderAmount))}</td>
+              <td>${escapeHtml(scope)}</td>
+              <td>${escapeHtml(c.redemptionCount ?? c.usedCount ?? 0)}${c.usageLimitTotal ? ` / ${c.usageLimitTotal}` : ''}<div class="entity-submeta">Saved: ${escapeHtml(money(c.totalDiscountGiven ?? 0))}</div></td>
+              <td><span class="badge ${c.isActive ? 'badge-active' : 'badge-inactive'}">${c.isActive ? 'Active' : 'Disabled'}</span></td>
+              <td>
+                <button type="button" class="btn-sm ${c.isActive ? 'btn-danger' : 'btn-ok'}" data-toggle-coupon="${c.id}" data-next-active="${c.isActive ? 'false' : 'true'}">${c.isActive ? 'Disable' : 'Enable'}</button>
+              </td>
+            </tr>`;
+        }).join('');
+
+      container.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Coupons (${adminCoupons.length})</h2>
+              <p class="sub">Server-validated discounts: percentage, fixed amount, free shipping, usage caps, expiry, and first-order rules. Unauthorized stacking is blocked.</p>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button type="button" class="btn-ghost btn-sm" id="btnCouponRefresh">Refresh</button>
+              <button type="button" class="btn-forest btn-sm" id="btnNewCoupon">+ Create Coupon</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Code</th><th>Discount</th><th>Min Spend</th><th>Scope</th><th>Usage</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>`;
+
+      container.querySelector('#btnCouponRefresh')?.addEventListener('click', loadCoupons);
+      container.querySelector('#btnNewCoupon')?.addEventListener('click', openCreateCouponModal);
+      container.querySelectorAll('[data-toggle-coupon]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const res = await adminFetch(`/api/admin/coupons/${btn.dataset.toggleCoupon}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ isActive: btn.dataset.nextActive === 'true' }),
+          });
+          if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+          showToast('Coupon updated!', 'ok');
+          loadCoupons();
+        });
+      });
+    }
+
+    function openCreateCouponModal() {
+      const prodOpts = ['<option value="">Any product</option>', ...adminProducts.map(p => `<option value="${p.dbId}">${escapeHtml(p.name)}</option>`)].join('');
+      const catOpts = ['<option value="">Any category</option>', ...adminCategories.map(c => `<option value="${c.dbId}">${escapeHtml(c.name)}</option>`)].join('');
+      openCustomModal(`
+        <h3 style="margin:0 0 8px">Create Coupon</h3>
+        <form id="createCouponForm" style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;gap:8px;align-items:flex-end">
+            <label style="flex:1">Code (auto if blank)<input type="text" name="code" id="couponCodeInp" placeholder="e.g. HOLLIN15" /></label>
+            <button type="button" class="btn-ghost btn-sm" id="btnGenCouponCode" style="height:38px">Generate</button>
+          </div>
+          <div class="grid-tight">
+            <label>Name *<input type="text" name="name" required placeholder="e.g. Summer 15% Off" /></label>
+            <label>Type
+              <select name="discountType">
+                <option value="percent">Percentage (%)</option>
+                <option value="fixed">Fixed Amount</option>
+                <option value="free_shipping">Free Shipping</option>
+              </select>
+            </label>
+            <label>Discount Value<input type="number" name="discountValue" step="0.01" min="0" value="10" /></label>
+            <label>Min Order<input type="number" name="minOrderAmount" step="0.01" min="0" value="0" /></label>
+            <label>Max Discount<input type="number" name="maxDiscountAmount" step="0.01" min="0" placeholder="Optional" /></label>
+            <label>Total Limit<input type="number" name="usageLimitTotal" min="1" placeholder="Unlimited" /></label>
+            <label>Per-User Limit<input type="number" name="usageLimitPerUser" min="1" value="1" /></label>
+            <label>Starts<input type="date" name="startsAt" /></label>
+            <label>Expires<input type="date" name="expiresAt" /></label>
+            <label>Product Scope<select name="productId">${prodOpts}</select></label>
+            <label>Category Scope<select name="categoryId">${catOpts}</select></label>
+          </div>
+          <div class="checks">
+            <label><input type="checkbox" name="firstOrderOnly" /> First order only</label>
+            <label><input type="checkbox" name="isActive" checked /> Active</label>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button type="button" class="btn-ghost btn-sm" id="btnCouponCancel">Cancel</button>
+            <button type="submit" class="btn-forest btn-sm">Create Coupon</button>
+          </div>
+        </form>`);
+      document.getElementById('btnCouponCancel')?.addEventListener('click', closeCustomModal);
+      document.getElementById('btnGenCouponCode')?.addEventListener('click', async () => {
+        const res = await adminFetch('/api/admin/coupons/generate-code');
+        if (res.ok) {
+          const d = await res.json();
+          document.getElementById('couponCodeInp').value = d.data?.code || '';
+        }
+      });
+      document.getElementById('createCouponForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const res = await adminFetch('/api/admin/coupons', {
+          method: 'POST',
+          body: JSON.stringify({
+            code: String(fd.get('code') || '').trim(),
+            name: String(fd.get('name') || '').trim(),
+            discountType: fd.get('discountType'),
+            discountValue: Number(fd.get('discountValue') || 0),
+            minOrderAmount: Number(fd.get('minOrderAmount') || 0),
+            maxDiscountAmount: String(fd.get('maxDiscountAmount') || '').trim() || undefined,
+            usageLimitTotal: String(fd.get('usageLimitTotal') || '').trim() || undefined,
+            usageLimitPerUser: Number(fd.get('usageLimitPerUser') || 1),
+            startsAt: String(fd.get('startsAt') || '').trim() || undefined,
+            expiresAt: String(fd.get('expiresAt') || '').trim() || undefined,
+            productId: String(fd.get('productId') || '').trim() || undefined,
+            categoryId: String(fd.get('categoryId') || '').trim() || undefined,
+            firstOrderOnly: fd.has('firstOrderOnly'),
+            isActive: fd.has('isActive'),
+          }),
+        });
+        if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+        closeCustomModal();
+        showToast('Coupon created!', 'ok');
+        loadCoupons();
+      });
+    }
+
+    // ── Banners Loader (Promo & Sections upgrade) ───────────────
+    async function loadBanners() {
+      try {
+        const res = await adminFetch('/api/admin/banners');
+        if (!res.ok) {
+          showToast('Failed to load banners: ' + await parseErrorMessage(res), 'error');
+          return;
+        }
+        const d = await res.json();
+        adminBanners = d.data?.banners || [];
+      } catch (err) {
+        if (getToken()) showToast('Failed to load banners: ' + (err.message || 'Network error'), 'error');
+      }
+    }
+
+    // ── Reviews Tab (Live MySQL Moderation) ─────────────────────
+    async function loadReviews() {
+      const params = new URLSearchParams();
+      if (reviewRatingFilter !== 'all') params.set('rating', reviewRatingFilter);
+      if (reviewStatusFilter === 'flagged') params.set('flagged', 'true');
+      else if (reviewStatusFilter !== 'all') params.set('status', reviewStatusFilter);
+      const res = await adminFetch(`/api/admin/reviews?${params.toString()}`);
+      if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+      const d = await res.json();
+      adminReviews = d.data?.reviews || [];
+      reviewAverages = d.data?.productAverages || [];
+      if (currentTab === 'reviews') renderReviews();
+    }
+
+    function renderReviews() {
+      const container = document.getElementById('tab-reviews');
+      if (!container) return;
+      const avgHtml = reviewAverages.slice(0, 5).map(a =>
+        `<span class="attr-badge">${escapeHtml(a.productName)}: &#9733; ${escapeHtml(a.avgRating)} (${escapeHtml(a.reviewCount)})</span>`
+      ).join('');
+      const rows = adminReviews.length === 0
+        ? '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">No reviews match the selected filters.</td></tr>'
+        : adminReviews.map(r => `
+          <tr>
+            <td><strong>${escapeHtml(r.productName)}</strong><div class="entity-submeta">${escapeHtml(r.customerName)} ${r.isVerifiedPurchase ? '· <span style="color:var(--ok-ink);font-weight:700">Verified</span>' : ''}</div></td>
+            <td style="white-space:nowrap;font-weight:700">&#9733; ${escapeHtml(r.rating)} / 5</td>
+            <td><strong>${escapeHtml(r.title || '')}</strong><div>${escapeHtml(r.comment || '')}</div>${r.adminReply ? `<div class="entity-submeta" style="color:#30502f">Reply: ${escapeHtml(r.adminReply)}</div>` : ''}${r.isFlagged ? `<div class="entity-submeta" style="color:var(--err-ink)">Flagged: ${escapeHtml(r.flagReason || 'Inappropriate')}</div>` : ''}</td>
+            <td><span class="badge ${statusBadgeClass(r.status === 'approved' ? 'active' : (r.status === 'rejected' ? 'inactive' : 'pending'))}">${escapeHtml(statusLabel(r.status))}</span></td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="btn-ok btn-sm" data-rev-st="${r.id}" data-val="approved">Approve</button>
+                <button type="button" class="btn-danger btn-sm" data-rev-st="${r.id}" data-val="rejected">Reject</button>
+                <button type="button" class="btn-ghost btn-sm" data-rev-reply="${r.id}">Reply</button>
+                <button type="button" class="btn-ghost btn-sm" data-rev-flag="${r.id}" data-flagged="${r.isFlagged ? 'false' : 'true'}">${r.isFlagged ? 'Unflag' : 'Flag'}</button>
+              </div>
+            </td>
+          </tr>`).join('');
+
+      container.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Product Reviews (${adminReviews.length})</h2>
+              <p class="sub">Moderate customer ratings, identify verified purchases, reply publicly, and flag inappropriate content.</p>
+              ${avgHtml ? `<div style="margin-top:8px">${avgHtml}</div>` : ''}
+            </div>
+            <button type="button" class="btn-ghost btn-sm" id="btnRevRefresh">Refresh</button>
+          </div>
+          <div class="filter-grid">
+            <select id="revRatingSelect" aria-label="Filter reviews by rating">
+              <option value="all" ${reviewRatingFilter === 'all' ? 'selected' : ''}>All ratings</option>
+              ${[5, 4, 3, 2, 1].map(n => `<option value="${n}" ${reviewRatingFilter === String(n) ? 'selected' : ''}>${n} &#9733;</option>`).join('')}
+            </select>
+            <select id="revStatusSelect" aria-label="Filter reviews by status">
+              <option value="all" ${reviewStatusFilter === 'all' ? 'selected' : ''}>All statuses</option>
+              <option value="pending" ${reviewStatusFilter === 'pending' ? 'selected' : ''}>Pending</option>
+              <option value="approved" ${reviewStatusFilter === 'approved' ? 'selected' : ''}>Approved</option>
+              <option value="rejected" ${reviewStatusFilter === 'rejected' ? 'selected' : ''}>Rejected</option>
+              <option value="flagged" ${reviewStatusFilter === 'flagged' ? 'selected' : ''}>Flagged</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Product / Customer</th><th>Rating</th><th>Review</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>`;
+
+      container.querySelector('#btnRevRefresh')?.addEventListener('click', loadReviews);
+      container.querySelector('#revRatingSelect')?.addEventListener('change', (e) => { reviewRatingFilter = e.target.value; loadReviews(); });
+      container.querySelector('#revStatusSelect')?.addEventListener('change', (e) => { reviewStatusFilter = e.target.value; loadReviews(); });
+      container.querySelectorAll('[data-rev-st]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const res = await adminFetch(`/api/admin/reviews/${btn.dataset.revSt}`, {
+            method: 'PATCH', body: JSON.stringify({ status: btn.dataset.val }),
+          });
+          if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+          showToast(`Review ${btn.dataset.val}!`, 'ok');
+          loadReviews();
+        });
+      });
+      container.querySelectorAll('[data-rev-flag]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const isFlagged = btn.dataset.flagged === 'true';
+          const res = await adminFetch(`/api/admin/reviews/${btn.dataset.revFlag}`, {
+            method: 'PATCH', body: JSON.stringify({ isFlagged, flagReason: isFlagged ? 'Flagged by moderator' : '' }),
+          });
+          if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+          showToast(isFlagged ? 'Review flagged.' : 'Flag cleared.', 'ok');
+          loadReviews();
+        });
+      });
+      container.querySelectorAll('[data-rev-reply]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openCustomModal(`
+            <h3 style="margin:0 0 8px">Reply to Review</h3>
+            <form id="revReplyForm" style="display:flex;flex-direction:column;gap:10px">
+              <textarea name="adminReply" rows="3" required placeholder="Write a polite, helpful response..."></textarea>
+              <div style="display:flex;gap:8px;justify-content:flex-end">
+                <button type="button" class="btn-ghost btn-sm" id="btnRevReplyCancel">Cancel</button>
+                <button type="submit" class="btn-forest btn-sm">Post Reply</button>
+              </div>
+            </form>`);
+          document.getElementById('btnRevReplyCancel')?.addEventListener('click', closeCustomModal);
+          document.getElementById('revReplyForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const res = await adminFetch(`/api/admin/reviews/${btn.dataset.revReply}`, {
+              method: 'PATCH', body: JSON.stringify({ adminReply: new FormData(e.target).get('adminReply') }),
+            });
+            if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+            closeCustomModal(); showToast('Reply posted!', 'ok'); loadReviews();
+          });
+        });
+      });
+    }
+
     // ── Payments Tab (COD active; online gateways prepared) ─────
     async function loadPayments() {
       const params = new URLSearchParams();
@@ -4856,7 +5242,7 @@
             <td style="white-space:nowrap;font-size:12px">${p.createdAt ? escapeHtml(new Date(p.createdAt).toLocaleDateString()) : '—'}</td>
             <td>
               <div class="row-actions">
-                <select data-pay-status="${p.id}" style="width:auto;padding:4px 8px;font-size:11.5px">
+                <select data-pay-status="${p.id}" aria-label="Update payment status for ${escapeHtml(p.orderNumber)}" style="width:auto;padding:4px 8px;font-size:11.5px">
                   ${['pending', 'paid', 'failed', 'partially_refunded', 'refunded'].map(st => `<option value="${st}" ${p.status === st ? 'selected' : ''}>${escapeHtml(statusLabel(st))}</option>`).join('')}
                 </select>
                 ${p.refundableRemaining > 0 ? `<button type="button" class="btn-danger btn-sm" data-open-refund="${p.orderId}" data-refund-max="${p.refundableRemaining}" data-refund-ord="${escapeHtml(p.orderNumber)}">Refund</button>` : ''}
@@ -4874,15 +5260,15 @@
             <button type="button" class="btn-ghost btn-sm" id="btnPayRefresh">Refresh</button>
           </div>
           <div class="filter-grid">
-            <input type="text" id="paySearchInput" placeholder="Search TXN ID, Order #, customer..." value="${escapeHtml(paySearch)}" />
-            <select id="payMethodSelect">
+            <input type="text" id="paySearchInput" aria-label="Search payments" placeholder="Search TXN ID, Order #, customer..." value="${escapeHtml(paySearch)}" />
+            <select id="payMethodSelect" aria-label="Filter payments by method">
               <option value="all" ${payMethodFilter === 'all' ? 'selected' : ''}>All methods</option>
               <option value="cod" ${payMethodFilter === 'cod' ? 'selected' : ''}>Cash on Delivery</option>
               <option value="upi" ${payMethodFilter === 'upi' ? 'selected' : ''}>UPI</option>
               <option value="card" ${payMethodFilter === 'card' ? 'selected' : ''}>Card</option>
               <option value="netbanking" ${payMethodFilter === 'netbanking' ? 'selected' : ''}>Net banking</option>
             </select>
-            <select id="payStatusSelect">
+            <select id="payStatusSelect" aria-label="Filter payments by status">
               <option value="all" ${payStatusFilter === 'all' ? 'selected' : ''}>All statuses</option>
               <option value="pending" ${payStatusFilter === 'pending' ? 'selected' : ''}>Pending</option>
               <option value="paid" ${payStatusFilter === 'paid' ? 'selected' : ''}>Paid</option>
@@ -4925,17 +5311,32 @@
 
     // ── Returns & Refunds Tab ───────────────────────────────────
     async function loadReturnsAndRefunds() {
-      const [r1, r2] = await Promise.all([
-        adminFetch('/api/admin/returns'),
-        adminFetch('/api/admin/refunds'),
-      ]);
-      if (r1.ok) {
-        const d1 = await r1.json();
-        adminReturns = d1.data?.returns || [];
-      }
-      if (r2.ok) {
-        const d2 = await r2.json();
-        adminRefunds = d2.data?.refunds || [];
+      returnsError = '';
+      try {
+        const [r1, r2] = await Promise.all([
+          adminFetch('/api/admin/returns'),
+          adminFetch('/api/admin/refunds'),
+        ]);
+        const errs = [];
+        if (r1.ok) {
+          const d1 = await r1.json();
+          adminReturns = d1.data?.returns || [];
+        } else {
+          errs.push('Returns: ' + await parseErrorMessage(r1));
+        }
+        if (r2.ok) {
+          const d2 = await r2.json();
+          adminRefunds = d2.data?.refunds || [];
+        } else {
+          errs.push('Refunds: ' + await parseErrorMessage(r2));
+        }
+        if (errs.length) {
+          returnsError = errs.join(' | ');
+          showToast(returnsError, 'error');
+        }
+      } catch (err) {
+        returnsError = err.message || 'Failed to load returns and refunds.';
+        if (getToken()) showToast(returnsError, 'error');
       }
       if (currentTab === 'returns') renderReturns();
     }
@@ -4967,7 +5368,7 @@
                 <td><span class="badge badge-neutral">${escapeHtml(statusLabel(r.requestType))}</span></td>
                 <td>${escapeHtml(r.orderNumber)}<div class="entity-submeta">${escapeHtml(r.customerName)}</div></td>
                 <td>${escapeHtml(r.productName || 'Order-level')} &times; ${escapeHtml(r.quantity)}<div class="entity-submeta">${escapeHtml(money(r.requestedAmount))}</div></td>
-                <td>${escapeHtml(r.reason)}${r.rejectionReason ? `<div class="entity-submeta" style="color:var(--err-ink)">Rejected: ${escapeHtml(r.rejectionReason)}</div>` : ''}${r.evidenceUrl ? `<div><a href="${escapeHtml(previewSrc(r.evidenceUrl) || r.evidenceUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px">View Evidence</a></div>` : ''}</td>
+                <td>${escapeHtml(r.reason)}${r.rejectionReason ? `<div class="entity-submeta" style="color:var(--err-ink)">Rejected: ${escapeHtml(r.rejectionReason)}</div>` : ''}${(() => { const ev = safeHttpUrl(r.evidenceUrl, { allowRelative: true }); return ev ? `<div><a href="${escapeHtml(ev)}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px">View Evidence</a></div>` : (r.evidenceUrl ? '<div class="entity-submeta">Invalid evidence link</div>' : ''); })()}</td>
                 <td><span class="badge badge-neutral">${escapeHtml(statusLabel(r.conditionStatus))}</span>${r.restockedAt ? '<div class="entity-submeta" style="color:var(--ok-ink)">Restocked</div>' : ''}</td>
                 <td><span class="badge ${statusBadgeClass(r.status)}">${escapeHtml(statusLabel(r.status))}</span></td>
                 <td>
@@ -4996,10 +5397,12 @@
               <button type="button" class="btn-ghost btn-sm" id="btnRetRefresh">Refresh</button>
             </div>
           </div>
+          ${returnsError ? `<div class="error-banner" style="margin-bottom:12px"><span>${escapeHtml(returnsError)}</span><button type="button" class="btn-ghost btn-sm" id="btnRetRetry">Retry</button></div>` : ''}
           ${bodyHtml}
         </div>`;
 
       container.querySelector('#btnRetRefresh')?.addEventListener('click', loadReturnsAndRefunds);
+      container.querySelector('#btnRetRetry')?.addEventListener('click', loadReturnsAndRefunds);
       container.querySelectorAll('[data-ret-sub]').forEach(btn => {
         btn.addEventListener('click', () => { returnsSubTab = btn.dataset.retSub; renderReturns(); });
       });
@@ -5135,7 +5538,7 @@
             <td><strong>${escapeHtml(s.orderNumber)}</strong></td>
             <td>${escapeHtml(s.customerName)}</td>
             <td>${escapeHtml(s.carrier)}</td>
-            <td style="font-family:ui-monospace,Consolas,monospace;font-size:12px">${s.trackingUrl ? `<a href="${escapeHtml(s.trackingUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.trackingNumber)}</a>` : escapeHtml(s.trackingNumber)}</td>
+            <td style="font-family:ui-monospace,Consolas,monospace;font-size:12px">${(() => { const tu = safeHttpUrl(s.trackingUrl); return tu ? `<a href="${escapeHtml(tu)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.trackingNumber)}</a>` : escapeHtml(s.trackingNumber); })()}</td>
             <td><span class="badge ${statusBadgeClass(s.status)}">${escapeHtml(statusLabel(s.status))}</span></td>
             <td>${escapeHtml(money(s.shippingCost ?? 0))}</td>
             <td style="white-space:nowrap;font-size:12px">${s.estimatedDeliveryAt ? escapeHtml(String(s.estimatedDeliveryAt).slice(0, 10)) : '—'}</td>
@@ -5166,17 +5569,92 @@
     }
 
     // ── Storefront Theme & Banner Tabs (/api/config) ───────────
-    function renderBrand() {
+    function updateThemePreview() {
+      const card = document.getElementById('liveThemePreviewCard');
+      if (!card || !config) return;
       const b = config.brand || {};
       const t = config.theme || {};
+      const vermilion = safeHex(t.vermilion || '#F2380F');
+      const deepTeal = safeHex(t.deepTeal || '#0B4B57');
+      const canvas = safeHex(t.canvas || '#F4F4F1');
+      const backdrop = safeHex(t.desktopBackdrop || '#E6E6E1');
+      const ink = safeHex(t.ink || '#111111');
+      const muted = safeHex(t.muted || '#6F6F6B');
+      const showFrame = !!t.showDesktopFrame;
+
+      card.style.background = backdrop;
+      const phone = card.querySelector('.theme-preview-phone');
+      if (phone) {
+        phone.style.background = canvas;
+        phone.style.color = ink;
+        phone.style.borderWidth = showFrame ? '4px' : '1px';
+        phone.style.borderColor = showFrame ? '#1e1e1e' : 'rgba(17,17,17,0.14)';
+        phone.style.borderRadius = showFrame ? '22px' : '14px';
+      }
+      const brandEl = card.querySelector('[data-preview-brand]');
+      if (brandEl) brandEl.textContent = b.name || 'Hollin';
+      const subEl = card.querySelector('[data-preview-muted]');
+      if (subEl) subEl.style.color = muted;
+      const hero = card.querySelector('.theme-preview-hero');
+      if (hero) hero.style.background = deepTeal;
+      const cta = card.querySelector('.theme-preview-btn');
+      if (cta) cta.style.background = vermilion;
+      const pill = card.querySelector('.theme-preview-pill');
+      if (pill) pill.style.background = ink;
+    }
+
+    function renderBrand() {
       const container = document.getElementById('tab-brand');
+      if (!container) return;
+      if (!config) {
+        container.innerHTML = `
+          <div class="card">
+            <h2>Brand &amp; Theme</h2>
+            <div class="error-banner">
+              <span>${escapeHtml(configError || 'Storefront theme config is unavailable.')}</span>
+              <button type="button" class="btn-ghost btn-sm" id="btnRetryConfig">Retry</button>
+            </div>
+          </div>`;
+        container.querySelector('#btnRetryConfig')?.addEventListener('click', async () => {
+          await loadConfig();
+          renderBrand();
+        });
+        return;
+      }
+      const b = config.brand || {};
+      const t = config.theme || {};
+      const ownerNotice = (!adminAccess || isOwnerAdmin())
+        ? ''
+        : '<div class="badge badge-pending" style="margin-bottom:12px">Read-only view — Owner role required to save or reset theme.</div>';
       container.innerHTML = `
         <div class="card">
+          <h2>Live Theme Preview</h2>
+          <p class="sub">Updates immediately as you edit colors, brand name, or desktop frame below.</p>
+          <div class="theme-preview-card" id="liveThemePreviewCard">
+            <div class="theme-preview-phone">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                <strong data-preview-brand style="font-size:14px;letter-spacing:-0.2px">${escapeHtml(b.name || 'Hollin')}</strong>
+                <span class="theme-preview-pill">Active</span>
+              </div>
+              <div class="theme-preview-hero">
+                <div style="font-size:11px;opacity:0.8;text-transform:uppercase;letter-spacing:0.06em">Member Drop</div>
+                <div style="font-size:15px;font-weight:700;margin-top:2px">New Season Edit</div>
+                <div class="theme-preview-row">
+                  <span style="font-size:11.5px;opacity:0.85">Free shipping over ${escapeHtml((b.currencySymbol || '₹') + String(b.freeShippingThreshold ?? 0))}</span>
+                  <span class="theme-preview-btn">Shop Bag</span>
+                </div>
+              </div>
+              <div data-preview-muted style="font-size:12px">Muted caption &middot; canvas &amp; ink contrast check</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          ${ownerNotice}
           <h2>Brand &amp; Store Settings</h2>
           <p class="sub">Changes appear live inside the Flutter app after saving.</p>
           <div class="grid">
             <label>App Brand Name<input type="text" data-cfg="brand.name" value="${escapeHtml(b.name || '')}" /></label>
-            <label>Currency Symbol<input type="text" data-cfg="brand.currencySymbol" value="${escapeHtml(b.currencySymbol || '$')}" /></label>
+            <label>Currency Symbol<input type="text" data-cfg="brand.currencySymbol" value="${escapeHtml(b.currencySymbol || '₹')}" /></label>
             <label>Free Shipping Threshold<input type="number" data-cfg-num="brand.freeShippingThreshold" value="${escapeHtml(b.freeShippingThreshold ?? 0)}" /></label>
             <label>Shipping Fee<input type="number" data-cfg-num="brand.shippingFee" value="${escapeHtml(b.shippingFee ?? 0)}" /></label>
             <label>Search Placeholder<input type="text" data-cfg="brand.searchHint" value="${escapeHtml(b.searchHint || '')}" /></label>
@@ -5203,6 +5681,7 @@
           </div>
         </div>`;
       bindConfigInputs(container);
+      updateThemePreview();
     }
 
     function renderLayout() {
@@ -5217,8 +5696,41 @@
         `<option value="${escapeHtml(pr.id)}" ${s.featuredProductId === pr.id ? 'selected' : ''}>${escapeHtml(pr.name)}</option>`
       ).join('');
 
+      const bannersRows = adminBanners.length === 0
+        ? '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">No scheduled promotions or sliders created yet.</td></tr>'
+        : adminBanners.map((b, idx) => `
+          <tr>
+            <td><strong>${escapeHtml(b.title)}</strong><div class="entity-submeta">${escapeHtml(b.subtitle || '')}</div></td>
+            <td><span class="badge badge-neutral">${escapeHtml(statusLabel(b.bannerType))}</span></td>
+            <td style="font-size:11.5px">${b.targetProductSlug ? `Product: ${escapeHtml(b.targetProductSlug)}` : (b.targetCategorySlug ? `Category: ${escapeHtml(b.targetCategorySlug)}` : '—')}</td>
+            <td style="font-size:11.5px">${b.startsAt ? escapeHtml(String(b.startsAt).slice(0, 10)) : 'Now'} &rarr; ${b.endsAt ? escapeHtml(String(b.endsAt).slice(0, 10)) : 'Always'}</td>
+            <td><span class="badge ${b.isActive ? 'badge-active' : 'badge-inactive'}">${b.isActive ? 'Active' : 'Off'}</span></td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="btn-ghost btn-sm" data-move-banner="${b.id}" data-dir="-1" ${idx === 0 ? 'disabled' : ''}>&#8593;</button>
+                <button type="button" class="btn-ghost btn-sm" data-move-banner="${b.id}" data-dir="1" ${idx === adminBanners.length - 1 ? 'disabled' : ''}>&#8595;</button>
+                <button type="button" class="btn-danger btn-sm" data-del-banner="${b.id}">Delete</button>
+              </div>
+            </td>
+          </tr>`).join('');
+
       const container = document.getElementById('tab-layout');
       container.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Promotions, Sliders &amp; Flash Sales (${adminBanners.length})</h2>
+              <p class="sub">Schedule homepage banners, promotional sliders, flash sales, and seasonal offers synced via <code>/api/config</code>.</p>
+            </div>
+            <button type="button" class="btn-forest btn-sm" id="btnAddBanner">+ Add Promotion</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Title</th><th>Type</th><th>Deep Link</th><th>Schedule</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>${bannersRows}</tbody>
+            </table>
+          </div>
+        </div>
         <div class="card">
           <h2>Promo Banner</h2>
           <p class="sub">Control the hero banner at the top of the Home screen.</p>
@@ -5262,6 +5774,82 @@
           </div>
         </div>`;
       bindConfigInputs(container);
+      container.querySelector('#btnAddBanner')?.addEventListener('click', () => {
+        const catOpts2 = ['<option value="">None</option>', ...adminCategories.map(c => `<option value="${escapeHtml(c.slug)}">${escapeHtml(c.name)}</option>`)].join('');
+        const prodOpts2 = ['<option value="">None</option>', ...adminProducts.map(pr => `<option value="${escapeHtml(pr.slug)}">${escapeHtml(pr.name)}</option>`)].join('');
+        openCustomModal(`
+          <h3 style="margin:0 0 8px">Add Promotion / Slider / Flash Sale</h3>
+          <form id="addBannerForm" style="display:flex;flex-direction:column;gap:10px">
+            <div class="grid-tight">
+              <label>Title *<input type="text" name="title" required placeholder="e.g. Weekend Flash Sale" /></label>
+              <label>Type
+                <select name="bannerType">
+                  <option value="banner">Homepage Banner</option>
+                  <option value="slider">Promotional Slider</option>
+                  <option value="flash_sale">Flash Sale</option>
+                  <option value="seasonal">Seasonal Offer</option>
+                </select>
+              </label>
+              <label>Subtitle<input type="text" name="subtitle" placeholder="Up to 30% off" /></label>
+              <label>Button Text<input type="text" name="buttonText" value="Shop now" /></label>
+              <label>Category Deep Link<select name="targetCategorySlug">${catOpts2}</select></label>
+              <label>Product Deep Link<select name="targetProductSlug">${prodOpts2}</select></label>
+              <label>Starts At<input type="date" name="startsAt" /></label>
+              <label>Ends At<input type="date" name="endsAt" /></label>
+              <label>Image URL<input type="text" name="imageUrl" placeholder="https://... or /assets/images/..." /></label>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end">
+              <button type="button" class="btn-ghost btn-sm" id="btnBanCancel">Cancel</button>
+              <button type="submit" class="btn-forest btn-sm">Create Promotion</button>
+            </div>
+          </form>`);
+        document.getElementById('btnBanCancel')?.addEventListener('click', closeCustomModal);
+        document.getElementById('addBannerForm')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const res = await adminFetch('/api/admin/banners', {
+            method: 'POST',
+            body: JSON.stringify({
+              title: String(fd.get('title') || '').trim(),
+              bannerType: fd.get('bannerType'),
+              subtitle: String(fd.get('subtitle') || '').trim(),
+              buttonText: String(fd.get('buttonText') || '').trim(),
+              targetCategorySlug: String(fd.get('targetCategorySlug') || '').trim() || undefined,
+              targetProductSlug: String(fd.get('targetProductSlug') || '').trim() || undefined,
+              startsAt: String(fd.get('startsAt') || '').trim() || undefined,
+              endsAt: String(fd.get('endsAt') || '').trim() || undefined,
+              imageUrl: String(fd.get('imageUrl') || '').trim() || undefined,
+            }),
+          });
+          if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+          closeCustomModal(); showToast('Promotion added!', 'ok');
+          await loadBanners(); renderLayout();
+        });
+      });
+      container.querySelectorAll('[data-move-banner]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = Number(btn.dataset.moveBanner);
+          const dir = Number(btn.dataset.dir);
+          const ids = adminBanners.map(b => Number(b.id));
+          const idx = ids.indexOf(id);
+          const tgt = idx + dir;
+          if (idx < 0 || tgt < 0 || tgt >= ids.length) return;
+          [ids[idx], ids[tgt]] = [ids[tgt], ids[idx]];
+          const res = await adminFetch('/api/admin/banners/reorder', {
+            method: 'POST', body: JSON.stringify({ bannerIds: ids }),
+          });
+          if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+          await loadBanners(); renderLayout();
+        });
+      });
+      container.querySelectorAll('[data-del-banner]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const res = await adminFetch(`/api/admin/banners/${btn.dataset.delBanner}`, { method: 'DELETE' });
+          if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+          showToast('Promotion deleted!', 'ok');
+          await loadBanners(); renderLayout();
+        });
+      });
     }
 
     function setConfigPath(path, val) {
@@ -5276,36 +5864,54 @@
 
     function bindConfigInputs(root) {
       root.querySelectorAll('[data-cfg]').forEach(el => {
-        el.addEventListener('input', () => setConfigPath(el.dataset.cfg, el.value));
-        el.addEventListener('change', () => setConfigPath(el.dataset.cfg, el.value));
+        el.addEventListener('input', () => { setConfigPath(el.dataset.cfg, el.value); updateThemePreview(); });
+        el.addEventListener('change', () => { setConfigPath(el.dataset.cfg, el.value); updateThemePreview(); });
       });
       root.querySelectorAll('[data-cfg-num]').forEach(el => {
-        el.addEventListener('input', () => setConfigPath(el.dataset.cfgNum, Number(el.value) || 0));
+        el.addEventListener('input', () => { setConfigPath(el.dataset.cfgNum, Number(el.value) || 0); updateThemePreview(); });
       });
       root.querySelectorAll('[data-cfg-bool]').forEach(el => {
-        el.addEventListener('change', () => setConfigPath(el.dataset.cfgBool, el.checked));
+        el.addEventListener('change', () => { setConfigPath(el.dataset.cfgBool, el.checked); updateThemePreview(); });
       });
       root.querySelectorAll('[data-color-picker]').forEach(el => {
         el.addEventListener('input', () => {
           if (el.nextElementSibling) el.nextElementSibling.value = el.value;
           setConfigPath(el.dataset.colorPicker, el.value);
+          updateThemePreview();
         });
       });
       root.querySelectorAll('[data-color-text]').forEach(el => {
         el.addEventListener('change', () => {
           if (el.previousElementSibling) el.previousElementSibling.value = safeHex(el.value);
           setConfigPath(el.dataset.colorText, el.value);
+          updateThemePreview();
         });
       });
     }
 
     function renderJson() {
       const container = document.getElementById('tab-json');
+      if (!container) return;
+      if (!config) {
+        container.innerHTML = `
+          <div class="card">
+            <h2>Raw Config JSON</h2>
+            <div class="error-banner">
+              <span>${escapeHtml(configError || 'Storefront config failed to load.')}</span>
+              <button type="button" class="btn-ghost btn-sm" id="btnRetryJsonConfig">Retry</button>
+            </div>
+          </div>`;
+        container.querySelector('#btnRetryJsonConfig')?.addEventListener('click', async () => {
+          await loadConfig();
+          renderJson();
+        });
+        return;
+      }
       container.innerHTML = `
         <div class="card">
           <h2>Raw Config JSON</h2>
-          <p class="sub">Advanced mode: edit the storefront JSON config and push it live.</p>
-          <textarea class="json-box" id="jsonEditor">${escapeHtml(JSON.stringify(config, null, 2))}</textarea>
+          <p class="sub">Advanced mode (Owner only): edit the storefront JSON config and push it live.</p>
+          <textarea class="json-box" id="jsonEditor" aria-label="Raw configuration JSON">${escapeHtml(JSON.stringify(config, null, 2))}</textarea>
           <div style="margin-top:12px;display:flex;gap:10px">
             <button class="btn-primary" id="btnSaveRawJson" type="button">Apply JSON &amp; Push Live</button>
           </div>
@@ -5314,7 +5920,10 @@
     }
 
     async function saveConfig() {
-      if (!config) return;
+      if (adminAccess && !isOwnerAdmin()) {
+        return showToast('Permission denied: Owner role required to save theme.', 'error');
+      }
+      if (!config) return showToast('Theme config not loaded yet.', 'error');
       const res = await adminFetch('/api/config', {
         method: 'PUT',
         body: JSON.stringify(config),
@@ -5325,9 +5934,699 @@
       showToast(`Saved v${config.version} — pushed live!`, 'ok');
     }
 
-    async function saveRawJson() {
+    // ── Analytics & Reporting ─────────────────────────────────
+    let analyticsState = { range: '30d', startDate: '', endDate: '', loading: false, error: '', data: null };
+
+    async function loadAnalytics() {
+      analyticsState.loading = true;
+      analyticsState.error = '';
+      renderAnalytics();
       try {
-        config = JSON.parse(document.getElementById('jsonEditor').value);
+        const qs = new URLSearchParams({ range: analyticsState.range });
+        if (analyticsState.range === 'custom' && analyticsState.startDate && analyticsState.endDate) {
+          qs.set('startDate', analyticsState.startDate);
+          qs.set('endDate', analyticsState.endDate);
+        }
+        const res = await adminFetch('/api/admin/analytics/overview?' + qs.toString());
+        if (!res.ok) throw new Error(await parseErrorMessage(res));
+        const payload = await res.json();
+        analyticsState.data = payload?.data ?? payload;
+      } catch (err) {
+        analyticsState.error = err.message || 'Failed to load analytics';
+      } finally {
+        analyticsState.loading = false;
+        if (currentTab === 'analytics') renderAnalytics();
+      }
+    }
+
+    function analyticsBarSvg(items, valueKey, color, chartLabel = 'Analytics chart') {
+      if (!items || !items.length) {
+        return '<div class="sub" style="padding:20px 0;text-align:center">Insufficient data for this period.</div>';
+      }
+      const max = Math.max(1, ...items.map(i => Number(i[valueKey] || 0)));
+      const w = 520, h = 150, padL = 12, padB = 26, usableH = h - padB - 14;
+      const step = (w - padL * 2) / items.length;
+      const bw = Math.max(6, Math.min(34, step - 6));
+      const bars = items.map((it, idx) => {
+        const v = Number(it[valueKey] || 0);
+        const bh = Math.max(2, (v / max) * usableH);
+        const x = padL + idx * step + (step - bw) / 2;
+        const y = h - padB - bh;
+        const lbl = String(it.label || '').slice(-5);
+        return `<g>
+          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${color}"><title>${escapeHtml(it.label)}: ${v}</title></rect>
+          ${items.length <= 16 ? `<text x="${(x + bw / 2).toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="9" fill="#6b7280">${escapeHtml(lbl)}</text>` : ''}
+        </g>`;
+      }).join('');
+      return `<svg role="img" aria-label="${escapeHtml(chartLabel)}" viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block">${bars}</svg>`;
+    }
+
+    function downloadAnalyticsFile(kind) {
+      const qs = new URLSearchParams({ range: analyticsState.range });
+      if (analyticsState.range === 'custom' && analyticsState.startDate && analyticsState.endDate) {
+        qs.set('startDate', analyticsState.startDate);
+        qs.set('endDate', analyticsState.endDate);
+      }
+      adminFetch(`/api/admin/analytics/export.${kind}?` + qs.toString()).then(async res => {
+        if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `hollin-analytics-${analyticsState.range}.${kind}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Exported ${kind.toUpperCase()} report`, 'ok');
+      });
+    }
+
+    function renderAnalytics() {
+      const el = document.getElementById('tab-analytics');
+      if (!el) return;
+      const d = analyticsState.data;
+      const kpis = d?.kpis || {};
+      const br = d?.breakdowns || {};
+      const sr = d?.series || {};
+      const inv = br.inventoryValuation || {};
+      const suff = d?.dataSufficiency || {};
+
+      const fmtPct = (v) => v == null ? '<span class="sub">No prior data</span>' : `<span style="color:${v >= 0 ? '#15803d' : '#b91c1c'};font-weight:600">${v >= 0 ? '+' : ''}${v}%</span> vs prev`;
+      const kpiCard = (label, obj, fmt) => `
+        <div class="card" style="padding:14px">
+          <div class="sub" style="font-size:12px">${escapeHtml(label)}</div>
+          <div style="font-size:22px;font-weight:700;margin:4px 0">${fmt(obj?.value ?? 0)}</div>
+          <div style="font-size:11.5px">${fmtPct(obj?.changePct)}</div>
+        </div>`;
+
+      el.innerHTML = `
+        <div class="card" style="margin-bottom:16px">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+            <div>
+              <h2 style="margin:0">Advanced Analytics &amp; Reports</h2>
+              <p class="sub" style="margin:4px 0 0">Live MySQL sales, retention, category, inventory valuation &amp; coupon reports.</p>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+              <select id="anRangeSel" aria-label="Select analytics date range" style="padding:7px 10px;border-radius:8px;border:1px solid #d1d5db">
+                <option value="today" ${analyticsState.range === 'today' ? 'selected' : ''}>Today</option>
+                <option value="7d" ${analyticsState.range === '7d' ? 'selected' : ''}>Last 7 days</option>
+                <option value="30d" ${analyticsState.range === '30d' ? 'selected' : ''}>Last 30 days</option>
+                <option value="month" ${analyticsState.range === 'month' ? 'selected' : ''}>This month</option>
+                <option value="year" ${analyticsState.range === 'year' ? 'selected' : ''}>This year</option>
+                <option value="custom" ${analyticsState.range === 'custom' ? 'selected' : ''}>Custom range</option>
+              </select>
+              ${analyticsState.range === 'custom' ? `
+                <input type="date" id="anStart" aria-label="Analytics start date" value="${escapeHtml(analyticsState.startDate)}" style="padding:6px 8px;border:1px solid #d1d5db;border-radius:8px" />
+                <input type="date" id="anEnd" aria-label="Analytics end date" value="${escapeHtml(analyticsState.endDate)}" style="padding:6px 8px;border:1px solid #d1d5db;border-radius:8px" />
+              ` : ''}
+              <button class="btn-ghost btn-sm" id="btnAnRefresh" type="button">Refresh</button>
+              <button class="btn-ghost btn-sm" id="btnAnCsv" type="button">Export CSV</button>
+              <button class="btn-forest btn-sm" id="btnAnPdf" type="button">Export PDF</button>
+            </div>
+          </div>
+          ${suff.note ? `<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#fef9c3;color:#854d0e;font-size:12.5px">${escapeHtml(suff.note)}</div>` : ''}
+          ${analyticsState.error ? `<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#fee2e2;color:#991b1b;font-size:12.5px">${escapeHtml(analyticsState.error)}</div>` : ''}
+        </div>
+        ${analyticsState.loading && !d ? '<div class="card"><p class="sub">Loading live analytics...</p></div>' : `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px">
+          ${kpiCard('Net Revenue', kpis.netRevenue, v => escapeHtml(money(v)))}
+          ${kpiCard('Gross Sales', kpis.grossSales, v => escapeHtml(money(v)))}
+          ${kpiCard('Total Orders', kpis.totalOrders, v => escapeHtml(String(v)))}
+          ${kpiCard('Avg Order Value', kpis.avgOrderValue, v => escapeHtml(money(v)))}
+          ${kpiCard('Repeat Customer Rate', kpis.repeatCustomerRate, v => escapeHtml(v + '%'))}
+          ${kpiCard('Cancellation Rate', kpis.cancellationRate, v => escapeHtml(v + '%'))}
+          ${kpiCard('Return Rate', kpis.returnRate, v => escapeHtml(v + '%'))}
+          ${kpiCard('Discounts Given', kpis.totalDiscounts, v => escapeHtml(money(v)))}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:16px">
+          <div class="card"><h3>Daily Sales</h3>${analyticsBarSvg(sr.dailySales, 'revenue', '#30502f', 'Daily sales revenue chart')}</div>
+          <div class="card"><h3>Weekly Sales</h3>${analyticsBarSvg(sr.weeklySales, 'revenue', '#4f7a4d', 'Weekly sales revenue chart')}</div>
+          <div class="card"><h3>Monthly Sales</h3>${analyticsBarSvg(sr.monthlySales, 'revenue', '#1e40af', 'Monthly sales revenue chart')}</div>
+          <div class="card"><h3>Yearly Revenue</h3>${analyticsBarSvg(sr.yearlyRevenue, 'revenue', '#b45309', 'Yearly revenue chart')}</div>
+          <div class="card"><h3>Customer Growth</h3>${analyticsBarSvg(sr.customerGrowth, 'newCustomers', '#0f766e', 'Customer growth chart')}</div>
+          <div class="card">
+            <h3>Inventory Valuation</h3>
+            <p class="sub">Active units: <strong>${inv.totalUnits ?? 0}</strong> across ${inv.totalVariants ?? 0} variants</p>
+            <div style="font-size:20px;font-weight:700;margin:6px 0">Retail: ${escapeHtml(money(inv.retailValue ?? 0))}</div>
+            ${inv.hasCostData
+              ? `<div>Cost Value: <strong>${escapeHtml(money(inv.costValue))}</strong> · Est. Margin: <strong>${inv.estimatedMargin ?? 0}%</strong></div>`
+              : `<div class="sub" style="padding:8px;background:#f4f4f1;border-radius:8px">Cost valuation unavailable: no <code>cost_price</code> recorded on products or variants yet.</div>`}
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px">
+          <div class="card">
+            <h3>Best-Selling Products</h3>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>Product</th><th>Units</th><th>Revenue</th></tr></thead><tbody>
+              ${(br.bestSellingProducts || []).map(p => `<tr><td>${escapeHtml(p.name)}</td><td>${p.unitsSold}</td><td>${escapeHtml(money(p.revenue))}</td></tr>`).join('') || '<tr><td colspan="3" class="sub">No product sales yet.</td></tr>'}
+            </tbody></table></div>
+          </div>
+          <div class="card">
+            <h3>Lowest-Selling Products</h3>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>Product</th><th>Units</th><th>Revenue</th></tr></thead><tbody>
+              ${(br.lowestSellingProducts || []).map(p => `<tr><td>${escapeHtml(p.name)}</td><td>${p.unitsSold}</td><td>${escapeHtml(money(p.revenue))}</td></tr>`).join('') || '<tr><td colspan="3" class="sub">No active products.</td></tr>'}
+            </tbody></table></div>
+          </div>
+          <div class="card">
+            <h3>Category Performance</h3>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>Category</th><th>Products</th><th>Units</th><th>Revenue</th></tr></thead><tbody>
+              ${(br.categoryPerformance || []).map(c => `<tr><td>${escapeHtml(c.name)}</td><td>${c.productCount}</td><td>${c.unitsSold}</td><td>${escapeHtml(money(c.revenue))}</td></tr>`).join('') || '<tr><td colspan="4" class="sub">No category data.</td></tr>'}
+            </tbody></table></div>
+          </div>
+          <div class="card">
+            <h3>Payment Methods &amp; Coupons</h3>
+            <div style="margin-bottom:10px">
+              ${(br.paymentMethodDistribution || []).map(pm => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee"><span>${escapeHtml(String(pm.method).toUpperCase())} (${pm.count})</span><strong>${escapeHtml(money(pm.amount))}</strong></div>`).join('') || '<p class="sub">No payment records in this period.</p>'}
+            </div>
+            <h4 style="margin:12px 0 6px">Coupon Performance</h4>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Type</th><th>Period</th><th>Discount</th></tr></thead><tbody>
+              ${(br.couponPerformance || []).map(cp => `<tr><td><code>${escapeHtml(cp.code)}</code></td><td>${escapeHtml(cp.discountType)}</td><td>${cp.periodRedemptions}</td><td>${escapeHtml(money(cp.discountGiven))}</td></tr>`).join('') || '<tr><td colspan="4" class="sub">No coupon usage yet.</td></tr>'}
+            </tbody></table></div>
+          </div>
+        </div>`}`;
+
+      el.querySelector('#anRangeSel')?.addEventListener('change', (e) => {
+        analyticsState.range = e.target.value;
+        if (analyticsState.range !== 'custom') loadAnalytics();
+        else renderAnalytics();
+      });
+      el.querySelector('#anStart')?.addEventListener('change', (e) => { analyticsState.startDate = e.target.value; });
+      el.querySelector('#anEnd')?.addEventListener('change', (e) => { analyticsState.endDate = e.target.value; });
+      el.querySelector('#btnAnRefresh')?.addEventListener('click', loadAnalytics);
+      el.querySelector('#btnAnCsv')?.addEventListener('click', () => downloadAnalyticsFile('csv'));
+      el.querySelector('#btnAnPdf')?.addEventListener('click', () => downloadAnalyticsFile('pdf'));
+    }
+
+    // ── Notification Center ───────────────────────────────────
+    let notifState = { items: [], unreadCount: 0, filter: 'all', unreadOnly: false, prefs: null, loading: false, error: '' };
+
+    function updateNotifBell(count) {
+      notifState.unreadCount = Number(count || 0);
+      const badge = document.getElementById('notifBellBadge');
+      if (!badge) return;
+      if (notifState.unreadCount > 0) {
+        badge.textContent = notifState.unreadCount > 99 ? '99+' : String(notifState.unreadCount);
+        badge.style.display = 'inline-block';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    async function refreshNotifBadge(sync = false) {
+      try {
+        const res = await adminFetch('/api/admin/notifications/unread-count' + (sync ? '?sync=true' : ''));
+        if (res.ok) {
+          const payload = await res.json();
+          const data = payload?.data ?? payload;
+          updateNotifBell(data.unreadCount);
+        }
+      } catch (_) {}
+    }
+
+    async function loadNotifications(sync = false) {
+      notifState.loading = true;
+      notifState.error = '';
+      renderNotifications();
+      try {
+        const qs = new URLSearchParams({ limit: '100' });
+        if (notifState.unreadOnly) qs.set('unreadOnly', 'true');
+        if (notifState.filter !== 'all') qs.set('category', notifState.filter);
+        if (sync) qs.set('sync', 'true');
+        const [listRes, prefRes] = await Promise.all([
+          adminFetch('/api/admin/notifications?' + qs.toString()),
+          adminFetch('/api/admin/notifications/preferences'),
+        ]);
+        const errs = [];
+        if (listRes.ok) {
+          const payload = await listRes.json();
+          const d = payload?.data ?? payload;
+          notifState.items = d.notifications || [];
+          updateNotifBell(d.unreadCount);
+        } else {
+          errs.push('Notifications: ' + await parseErrorMessage(listRes));
+        }
+        if (prefRes.ok) {
+          const pPayload = await prefRes.json();
+          const pd = pPayload?.data ?? pPayload;
+          notifState.prefs = pd.preferences || {};
+        } else {
+          errs.push('Preferences: ' + await parseErrorMessage(prefRes));
+        }
+        if (errs.length) {
+          notifState.error = errs.join(' | ');
+          showToast(notifState.error, 'error');
+        }
+      } catch (err) {
+        notifState.error = err.message || 'Failed to load notifications.';
+        if (getToken()) showToast(notifState.error, 'error');
+      } finally {
+        notifState.loading = false;
+        if (currentTab === 'notifications') renderNotifications();
+      }
+    }
+
+    document.getElementById('btnNotifBell')?.addEventListener('click', () => switchTab('notifications'));
+
+    function renderNotifications() {
+      const el = document.getElementById('tab-notifications');
+      if (!el) return;
+      const prefLabels = {
+        new_order: 'New order alerts',
+        low_stock: 'Low-stock alerts',
+        out_of_stock: 'Out-of-stock alerts',
+        new_customer: 'New customer registrations',
+        payment_failed: 'Payment failures',
+        return_request: 'Return requests',
+        new_review: 'New reviews',
+        expiring_coupon: 'Expiring coupons',
+      };
+      const sevColors = { error: '#fee2e2', warning: '#fef3c7', success: '#dcfce7', info: '#e0f2fe' };
+
+      el.innerHTML = `
+        <div class="card" style="margin-bottom:16px">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+            <div>
+              <h2 style="margin:0">Notification Centre <span class="badge">${notifState.unreadCount} unread</span></h2>
+              <p class="sub" style="margin:4px 0 0">Database-backed operational alerts with duplicate prevention.</p>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+              <select id="notifCatFilter" aria-label="Filter notifications by category" style="padding:6px 10px;border-radius:8px;border:1px solid #d1d5db">
+                <option value="all" ${notifState.filter === 'all' ? 'selected' : ''}>All categories</option>
+                ${Object.entries(prefLabels).map(([k, lbl]) => `<option value="${k}" ${notifState.filter === k ? 'selected' : ''}>${escapeHtml(lbl)}</option>`).join('')}
+              </select>
+              <label style="font-size:12.5px;display:flex;gap:4px;align-items:center">
+                <input type="checkbox" id="notifUnreadOnly" ${notifState.unreadOnly ? 'checked' : ''} /> Unread only
+              </label>
+              <button class="btn-ghost btn-sm" id="btnNotifSync" type="button">Sync Alerts</button>
+              <button class="btn-forest btn-sm" id="btnNotifReadAll" type="button">Mark All Read</button>
+            </div>
+          </div>
+          ${notifState.error ? `<div class="error-banner"><span>${escapeHtml(notifState.error)}</span><button type="button" class="btn-ghost btn-sm" id="btnNotifRetry">Retry</button></div>` : ''}
+        </div>
+        <div class="notif-grid">
+          <div class="card">
+            <h3>Notification History</h3>
+            ${notifState.loading ? '<p class="sub">Loading alerts...</p>' : (
+              notifState.items.length === 0
+                ? '<p class="sub">No notifications match the current filter.</p>'
+                : notifState.items.map(n => `
+                  <div style="padding:12px;border-radius:10px;margin-bottom:8px;border:1px solid ${n.isRead ? '#e5e7eb' : '#30502f'};background:${n.isRead ? '#fff' : (sevColors[n.severity] || '#f8fafc')}">
+                    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+                      <strong>${escapeHtml(n.title)}</strong>
+                      <span class="sub" style="font-size:11px">${escapeHtml((n.createdAt || '').replace('T', ' ').slice(0, 16))}</span>
+                    </div>
+                    <div style="font-size:13px;margin:4px 0">${escapeHtml(n.message)}</div>
+                    <div style="display:flex;gap:8px;margin-top:6px">
+                      ${n.linkRoute ? `<button class="btn-ghost btn-sm" type="button" data-notif-goto="${escapeHtml(n.linkRoute)}">Open ${escapeHtml(n.linkRoute)}</button>` : ''}
+                      ${!n.isRead ? `<button class="btn-ghost btn-sm" type="button" data-notif-read="${n.id}">Mark as read</button>` : '<span class="sub" style="font-size:11px">Read</span>'}
+                    </div>
+                  </div>`).join('')
+            )}
+          </div>
+          <div class="card">
+            <h3>Preferences</h3>
+            <p class="sub">Choose which operational events generate alerts.</p>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              ${Object.entries(prefLabels).map(([k, lbl]) => `
+                <label style="display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:4px 0;border-bottom:1px solid #f0f0ed">
+                  <span>${escapeHtml(lbl)}</span>
+                  <input type="checkbox" data-notif-pref="${k}" ${notifState.prefs?.[k] !== false ? 'checked' : ''} />
+                </label>`).join('')}
+            </div>
+            <button class="btn-forest btn-sm" id="btnSaveNotifPrefs" type="button" style="margin-top:12px;width:100%">Save Preferences</button>
+          </div>
+        </div>`;
+
+      el.querySelector('#notifCatFilter')?.addEventListener('change', (e) => { notifState.filter = e.target.value; loadNotifications(false); });
+      el.querySelector('#notifUnreadOnly')?.addEventListener('change', (e) => { notifState.unreadOnly = e.target.checked; loadNotifications(false); });
+      el.querySelector('#btnNotifSync')?.addEventListener('click', () => loadNotifications(true));
+      el.querySelector('#btnNotifRetry')?.addEventListener('click', () => loadNotifications(false));
+      el.querySelector('#btnNotifReadAll')?.addEventListener('click', async () => {
+        const res = await adminFetch('/api/admin/notifications/read-all', { method: 'POST' });
+        if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+        showToast('All notifications marked read', 'ok');
+        loadNotifications(false);
+      });
+      el.querySelectorAll('[data-notif-read]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const res = await adminFetch(`/api/admin/notifications/${btn.dataset.notifRead}/read`, { method: 'PATCH' });
+          if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+          loadNotifications(false);
+        });
+      });
+      el.querySelectorAll('[data-notif-goto]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.notifGoto));
+      });
+      el.querySelector('#btnSaveNotifPrefs')?.addEventListener('click', async () => {
+        const body = {};
+        el.querySelectorAll('[data-notif-pref]').forEach(chk => { body[chk.dataset.notifPref] = chk.checked; });
+        const res = await adminFetch('/api/admin/notifications/preferences', { method: 'PUT', body: JSON.stringify(body) });
+        if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+        const payload = await res.json();
+        const d = payload?.data ?? payload;
+        notifState.prefs = d.preferences;
+        showToast('Notification preferences saved', 'ok');
+      });
+    }
+
+    // ── Admin Roles & RBAC ────────────────────────────────────
+    let rbacState = { roles: [], permissions: [], admins: [], loading: false, error: '' };
+
+    async function loadRoles() {
+      rbacState.loading = true;
+      rbacState.error = '';
+      renderRoles();
+      try {
+        const [rRes, aRes] = await Promise.all([
+          adminFetch('/api/admin/rbac/roles'),
+          adminFetch('/api/admin/rbac/admins'),
+        ]);
+        const errs = [];
+        if (rRes.ok) {
+          const d = (await rRes.json())?.data || {};
+          rbacState.roles = d.roles || [];
+          rbacState.permissions = d.permissions || [];
+        } else {
+          errs.push('Roles: ' + await parseErrorMessage(rRes));
+        }
+        if (aRes.ok) {
+          const ad = (await aRes.json())?.data || {};
+          rbacState.admins = ad.admins || [];
+        } else {
+          errs.push('Admins: ' + await parseErrorMessage(aRes));
+        }
+        if (errs.length) {
+          rbacState.error = errs.join(' | ');
+          showToast(rbacState.error, 'error');
+        }
+      } catch (err) {
+        rbacState.error = err.message || 'Failed to load RBAC roles.';
+        if (getToken()) showToast(rbacState.error, 'error');
+      } finally {
+        rbacState.loading = false;
+        if (currentTab === 'roles') renderRoles();
+      }
+    }
+
+    function renderRoles() {
+      const el = document.getElementById('tab-roles');
+      if (!el) return;
+      el.innerHTML = `
+        <div class="card" style="margin-bottom:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+            <div>
+              <h2 style="margin:0">Admin Roles &amp; Permissions</h2>
+              <p class="sub" style="margin:4px 0 0">Enforced live on every Shelf API endpoint via JWT RBAC middleware. The last Owner account cannot be demoted.</p>
+            </div>
+            <button class="btn-forest btn-sm" id="btnNewRole" type="button">+ Create Custom Role</button>
+          </div>
+          ${rbacState.error ? `<div class="error-banner"><span>${escapeHtml(rbacState.error)}</span><button type="button" class="btn-ghost btn-sm" id="btnRolesRetry">Retry</button></div>` : ''}
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <h3>Administrator Accounts</h3>
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>Name</th><th>Email</th><th>Current Role</th><th>Last Login</th><th>Assign Role</th></tr></thead>
+            <tbody>
+              ${rbacState.admins.map(a => `
+                <tr>
+                  <td><strong>${escapeHtml(a.fullName)}</strong></td>
+                  <td>${escapeHtml(a.email)}</td>
+                  <td><span class="badge">${escapeHtml(a.roleName)}</span></td>
+                  <td class="sub">${escapeHtml((a.lastLoginAt || 'Never').replace('T', ' ').slice(0, 16))}</td>
+                  <td>
+                    <select data-assign-admin="${a.id}" aria-label="Assign role for ${escapeHtml(a.fullName || a.email)}" style="padding:4px 8px;border-radius:6px;border:1px solid #d1d5db">
+                      ${rbacState.roles.map(r => `<option value="${r.id}" ${a.adminRoleId === r.id ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join('')}
+                    </select>
+                  </td>
+                </tr>`).join('') || '<tr><td colspan="5" class="sub">No admin accounts loaded.</td></tr>'}
+            </tbody>
+          </table></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">
+          ${rbacState.roles.map(r => {
+            const isLocked = r.slug === 'owner' || r.slug === 'super_admin';
+            return `
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <h3 style="margin:0">${escapeHtml(r.name)}</h3>
+                  <span class="badge">${r.userCount || 0} user(s)</span>
+                </div>
+                <p class="sub" style="margin:4px 0 8px">${escapeHtml(r.description || r.slug)}</p>
+                <div style="max-height:200px;overflow:auto;border:1px solid #eee;border-radius:8px;padding:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px">
+                  ${rbacState.permissions.map(p => `
+                    <label style="font-size:11.5px;display:flex;gap:4px;align-items:center">
+                      <input type="checkbox" data-role-perm="${r.id}" value="${escapeHtml(p.code)}" ${(isLocked || (r.permissions || []).includes(p.code)) ? 'checked' : ''} ${isLocked ? 'disabled' : ''} />
+                      ${escapeHtml(p.code)}
+                    </label>`).join('')}
+                </div>
+                ${isLocked ? '<div class="sub" style="margin-top:8px;font-size:11.5px">Owner / Super Admin always retains full permissions.</div>' : `<button class="btn-forest btn-sm" type="button" data-save-role="${r.id}" style="margin-top:8px">Save Permissions</button>`}
+              </div>`;
+          }).join('')}
+        </div>`;
+
+      el.querySelector('#btnRolesRetry')?.addEventListener('click', loadRoles);
+
+      el.querySelectorAll('[data-assign-admin]').forEach(sel => {
+        sel.addEventListener('change', async () => {
+          const confirmed = await showConfirmDialog({
+            title: 'Change Administrator Role?',
+            message: 'Updating this role immediately changes API permissions for that administrator.',
+            confirmLabel: 'Assign Role',
+          });
+          if (!confirmed) return loadRoles();
+          const res = await adminFetch(`/api/admin/rbac/admins/${sel.dataset.assignAdmin}/role`, {
+            method: 'PATCH', body: JSON.stringify({ roleId: Number(sel.value) }),
+          });
+          if (!res.ok) { showToast(await parseErrorMessage(res), 'error'); return loadRoles(); }
+          showToast('Role assigned successfully', 'ok');
+          loadRoles();
+        });
+      });
+
+      el.querySelectorAll('[data-save-role]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const rid = btn.dataset.saveRole;
+          const perms = [...el.querySelectorAll(`[data-role-perm="${rid}"]:checked`)].map(c => c.value);
+          const res = await adminFetch(`/api/admin/rbac/roles/${rid}/permissions`, {
+            method: 'PUT', body: JSON.stringify({ permissions: perms }),
+          });
+          if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+          showToast('Role permissions updated', 'ok');
+          loadRoles();
+        });
+      });
+
+      el.querySelector('#btnNewRole')?.addEventListener('click', () => {
+        openCustomModal(`
+          <h3 style="margin:0 0 8px">Create Custom Role</h3>
+          <form id="newRoleForm" style="display:flex;flex-direction:column;gap:10px">
+            <label>Role Name *<input type="text" name="name" required placeholder="e.g. Marketing Lead" /></label>
+            <label>Slug *<input type="text" name="slug" required placeholder="e.g. marketing_lead" /></label>
+            <label>Description<input type="text" name="description" placeholder="Manages coupons, banners & reviews" /></label>
+            <div style="display:flex;gap:8px;justify-content:flex-end">
+              <button type="button" class="btn-ghost btn-sm" id="btnRoleCancel">Cancel</button>
+              <button type="submit" class="btn-forest btn-sm">Create Role</button>
+            </div>
+          </form>`);
+        document.getElementById('btnRoleCancel')?.addEventListener('click', closeCustomModal);
+        document.getElementById('newRoleForm')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const res = await adminFetch('/api/admin/rbac/roles', {
+            method: 'POST',
+            body: JSON.stringify({
+              name: String(fd.get('name') || '').trim(),
+              slug: String(fd.get('slug') || '').trim(),
+              description: String(fd.get('description') || '').trim(),
+            }),
+          });
+          if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+          closeCustomModal(); showToast('Role created!', 'ok');
+          loadRoles();
+        });
+      });
+    }
+
+    // ── Activity Logs ─────────────────────────────────────────
+    let logsState = { items: [], total: 0, filterAction: '', loading: false, error: '' };
+
+    async function loadLogs() {
+      logsState.loading = true;
+      logsState.error = '';
+      renderLogs();
+      try {
+        const qs = new URLSearchParams({ pageSize: '50' });
+        if (logsState.filterAction) qs.set('action', logsState.filterAction);
+        const res = await adminFetch('/api/admin/activity-logs?' + qs.toString());
+        if (res.ok) {
+          const payload = await res.json();
+          logsState.items = Array.isArray(payload?.data)
+            ? payload.data
+            : (payload?.data?.items || payload?.items || []);
+          logsState.total = payload?.meta?.total ?? logsState.items.length;
+        } else {
+          logsState.error = await parseErrorMessage(res);
+          showToast('Failed to load activity logs: ' + logsState.error, 'error');
+        }
+      } catch (err) {
+        logsState.error = err.message || 'Failed to load activity logs.';
+        if (getToken()) showToast(logsState.error, 'error');
+      } finally {
+        logsState.loading = false;
+        if (currentTab === 'logs') renderLogs();
+      }
+    }
+
+    function renderLogs() {
+      const el = document.getElementById('tab-logs');
+      if (!el) return;
+      el.innerHTML = `
+        <div class="card" style="margin-bottom:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+            <div>
+              <h2 style="margin:0">Activity &amp; Security Audit Logs</h2>
+              <p class="sub" style="margin:4px 0 0">Immutable trail of admin actions. Passwords, tokens, and payment secrets are automatically redacted.</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input type="text" id="logActionFilter" aria-label="Filter activity logs by action" placeholder="Filter by action (e.g. config.replace)" value="${escapeHtml(logsState.filterAction)}" style="padding:6px 10px;border-radius:8px;border:1px solid #d1d5db;min-width:220px" />
+              <button class="btn-ghost btn-sm" id="btnRefreshLogs" type="button">Refresh</button>
+            </div>
+          </div>
+          ${logsState.error ? `<div class="error-banner"><span>${escapeHtml(logsState.error)}</span><button type="button" class="btn-ghost btn-sm" id="btnRetryLogs">Retry</button></div>` : ''}
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Entity</th><th>Summary</th></tr></thead>
+            <tbody>
+              ${logsState.loading ? '<tr><td colspan="5" class="sub">Loading logs...</td></tr>' : (
+                logsState.items.map(l => `
+                  <tr>
+                    <td class="sub" style="white-space:nowrap">${escapeHtml((l.createdAt || '').replace('T', ' ').slice(0, 19))}</td>
+                    <td>${escapeHtml(l.actorEmail || ('#' + (l.actorUserId || 'system')))}</td>
+                    <td><code>${escapeHtml(l.action)}</code></td>
+                    <td>${escapeHtml(l.entityType)}${l.entityId ? ' #' + escapeHtml(l.entityId) : ''}</td>
+                    <td>${escapeHtml(l.summary)}</td>
+                  </tr>`).join('') || '<tr><td colspan="5" class="sub">No activity logs recorded yet.</td></tr>'
+              )}
+            </tbody>
+          </table></div>
+        </div>`;
+      el.querySelector('#btnRefreshLogs')?.addEventListener('click', () => {
+        logsState.filterAction = el.querySelector('#logActionFilter')?.value.trim() || '';
+        loadLogs();
+      });
+      el.querySelector('#btnRetryLogs')?.addEventListener('click', loadLogs);
+    }
+
+    // ── Store Settings ────────────────────────────────────────
+    let settingsState = { data: {}, loading: false, loaded: false, error: '' };
+
+    async function loadSettings() {
+      settingsState.loading = true;
+      settingsState.error = '';
+      renderSettings();
+      try {
+        const res = await adminFetch('/api/admin/settings');
+        if (res.ok) {
+          const payload = await res.json();
+          settingsState.data = payload?.data?.settings || {};
+          settingsState.loaded = true;
+        } else {
+          settingsState.loaded = false;
+          settingsState.error = await parseErrorMessage(res);
+          showToast('Failed to load store settings: ' + settingsState.error, 'error');
+        }
+      } catch (err) {
+        settingsState.loaded = false;
+        settingsState.error = err.message || 'Failed to load store settings.';
+        if (getToken()) showToast(settingsState.error, 'error');
+      } finally {
+        settingsState.loading = false;
+        if (currentTab === 'settings') renderSettings();
+      }
+    }
+
+    function renderSettings() {
+      const el = document.getElementById('tab-settings');
+      if (!el) return;
+      const val = (k, def = '') => settingsState.data[k]?.value ?? def;
+      const saveDisabled = settingsState.loading || !settingsState.loaded || !!settingsState.error;
+      el.innerHTML = `
+        <div class="card">
+          <h2 style="margin:0 0 4px">Store Settings</h2>
+          <p class="sub" style="margin:0 0 16px">Persisted securely in MySQL <code>store_settings</code> with full before/after audit logging.</p>
+          ${settingsState.error ? `<div class="error-banner" style="margin-bottom:14px"><span>Could not load settings: ${escapeHtml(settingsState.error)}. Saving is disabled to avoid overwriting existing data.</span><button type="button" class="btn-ghost btn-sm" id="btnRetrySettings">Retry</button></div>` : ''}
+          <form id="storeSettingsForm" style="display:flex;flex-direction:column;gap:14px">
+            <div class="grid">
+              <label>Store Name<input type="text" name="store_name" value="${escapeHtml(val('store_name', 'Hollin'))}" /></label>
+              <label>Logo URL<input type="text" name="store_logo_url" value="${escapeHtml(val('store_logo_url', ''))}" placeholder="https://..." /></label>
+              <label>Contact Email<input type="email" name="contact_email" value="${escapeHtml(val('contact_email', ''))}" /></label>
+              <label>Phone Number<input type="text" name="contact_phone" value="${escapeHtml(val('contact_phone', ''))}" /></label>
+              <label>Currency<input type="text" name="currency" value="${escapeHtml(val('currency', 'INR'))}" /></label>
+              <label>Tax Rate (%)<input type="number" step="0.01" name="tax_rate_percent" value="${escapeHtml(String(val('tax_rate_percent', 0)))}" /></label>
+              <label>Flat Shipping Fee<input type="number" step="0.01" name="shipping_flat_fee" value="${escapeHtml(String(val('shipping_flat_fee', 99)))}" /></label>
+              <label>Free Shipping Threshold<input type="number" step="0.01" name="free_shipping_threshold" value="${escapeHtml(String(val('free_shipping_threshold', 999)))}" /></label>
+            </div>
+            <label>Business Address<textarea name="business_address" rows="2">${escapeHtml(val('business_address', ''))}</textarea></label>
+            <label>Return Policy<textarea name="return_policy" rows="2">${escapeHtml(val('return_policy', ''))}</textarea></label>
+            <label>Privacy Policy<textarea name="privacy_policy" rows="2">${escapeHtml(val('privacy_policy', ''))}</textarea></label>
+            <label>Terms &amp; Conditions<textarea name="terms_and_conditions" rows="2">${escapeHtml(val('terms_and_conditions', ''))}</textarea></label>
+            <div class="toggle-row">
+              <span><strong>Maintenance Mode</strong> (pause customer checkout during upgrades)</span>
+              <input type="checkbox" name="maintenance_mode" ${val('maintenance_mode', false) ? 'checked' : ''} />
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px">
+              <button type="submit" class="btn-forest" ${saveDisabled ? 'disabled' : ''}>Save Store Settings</button>
+            </div>
+          </form>
+        </div>`;
+
+      el.querySelector('#btnRetrySettings')?.addEventListener('click', loadSettings);
+      el.querySelector('#storeSettingsForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (saveDisabled) {
+          return showToast('Cannot save until store settings finish loading successfully.', 'error');
+        }
+        const fd = new FormData(e.target);
+        const body = {
+          store_name: String(fd.get('store_name') || '').trim(),
+          store_logo_url: String(fd.get('store_logo_url') || '').trim(),
+          contact_email: String(fd.get('contact_email') || '').trim(),
+          contact_phone: String(fd.get('contact_phone') || '').trim(),
+          business_address: String(fd.get('business_address') || '').trim(),
+          currency: String(fd.get('currency') || 'INR').trim().toUpperCase(),
+          tax_rate_percent: Number(fd.get('tax_rate_percent') || 0),
+          shipping_flat_fee: Number(fd.get('shipping_flat_fee') || 0),
+          free_shipping_threshold: Number(fd.get('free_shipping_threshold') || 0),
+          return_policy: String(fd.get('return_policy') || '').trim(),
+          privacy_policy: String(fd.get('privacy_policy') || '').trim(),
+          terms_and_conditions: String(fd.get('terms_and_conditions') || '').trim(),
+          maintenance_mode: e.target.querySelector('[name="maintenance_mode"]')?.checked === true,
+        };
+        const res = await adminFetch('/api/admin/settings', { method: 'PUT', body: JSON.stringify(body) });
+        if (!res.ok) return showToast(await parseErrorMessage(res), 'error');
+        showToast('Store settings saved to MySQL!', 'ok');
+        loadSettings();
+      });
+    }
+
+    async function saveRawJson() {
+      if (adminAccess && !isOwnerAdmin()) {
+        return showToast('Permission denied: Owner role required to overwrite config JSON.', 'error');
+      }
+      try {
+        const parsed = JSON.parse(document.getElementById('jsonEditor').value);
+        if (!parsed || typeof parsed !== 'object' || !parsed.brand || !parsed.theme) {
+          return showToast('Invalid config JSON: must include "brand" and "theme" objects.', 'error');
+        }
+        const confirmed = await showConfirmDialog({
+          title: 'Overwrite Full Store Config? (Owner Only)',
+          message: 'A timestamped backup will be created automatically in server/data/backups before saving.',
+          confirmLabel: 'Validate & Save',
+          danger: true,
+        });
+        if (!confirmed) return;
+        config = parsed;
         await saveConfig();
       } catch (e) {
         showToast('Invalid JSON: ' + e.message, 'error');
@@ -5335,6 +6634,9 @@
     }
 
     async function resetConfig() {
+      if (adminAccess && !isOwnerAdmin()) {
+        return showToast('Permission denied: Owner role required to reset theme.', 'error');
+      }
       const confirmed = await showConfirmDialog({
         title: 'Reset Theme & Layout?',
         message: 'This resets brand, theme colors, promo banner, and home section settings in store_config.json back to defaults. MySQL products, categories, and orders are not affected.',

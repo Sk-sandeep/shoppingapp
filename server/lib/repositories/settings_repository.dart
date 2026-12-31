@@ -23,10 +23,15 @@ class SettingsRepository {
       final key = m['setting_key']?.toString() ?? '';
       if (key.isEmpty) continue;
       Object? parsedValue;
-      try {
-        parsedValue = jsonDecode(m['value_json']?.toString() ?? 'null');
-      } catch (_) {
-        parsedValue = m['value_json']?.toString();
+      final rawValue = m['value_json'];
+      if (rawValue is Map || rawValue is List) {
+        parsedValue = rawValue;
+      } else {
+        try {
+          parsedValue = jsonDecode(rawValue?.toString() ?? 'null');
+        } catch (_) {
+          parsedValue = rawValue?.toString();
+        }
       }
       result[key] = {
         'group': m['setting_group']?.toString() ?? 'general',

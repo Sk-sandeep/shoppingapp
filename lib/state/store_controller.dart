@@ -892,23 +892,6 @@ class StoreController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void placeOrder() {
-    if (_cart.isEmpty) return;
-    final snapshot = List<CartEntry>.of(_cart);
-    final orderTotal = total;
-    _completedOrders++;
-    _clearCartState();
-    notifyListeners();
-
-    if (enableLiveSync) {
-      _backend.submitOrder(
-        items: snapshot,
-        total: orderTotal,
-        token: _authToken,
-      );
-    }
-  }
-
   @override
   void dispose() {
     _disposed = true;

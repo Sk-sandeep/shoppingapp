@@ -67,6 +67,24 @@ Get-Content "d:\create\visual\server\database\backup_ecommerce_db_YYYYMMDD_HHMMS
 
 > **Warning:** Run rollback SQL **only** after taking a backup and confirming you want to remove newly added admin tables/columns.
 
+### Roll back `011` (marketing management extensions)
+```sql
+ALTER TABLE `reviews` DROP COLUMN `flag_reason`;
+ALTER TABLE `reviews` DROP COLUMN `is_flagged`;
+ALTER TABLE `reviews` DROP COLUMN `admin_replied_at`;
+ALTER TABLE `reviews` DROP COLUMN `admin_reply`;
+ALTER TABLE `banners` DROP COLUMN `target_product_slug`;
+ALTER TABLE `banners` DROP COLUMN `discount_label`;
+ALTER TABLE `banners` DROP COLUMN `banner_type`;
+ALTER TABLE `coupons` DROP COLUMN `allow_stacking`;
+ALTER TABLE `coupons` DROP COLUMN `first_order_only`;
+ALTER TABLE `coupons` DROP FOREIGN KEY `fk_coupons_category`;
+ALTER TABLE `coupons` DROP COLUMN `category_id`;
+ALTER TABLE `coupons` DROP FOREIGN KEY `fk_coupons_product`;
+ALTER TABLE `coupons` DROP COLUMN `product_id`;
+DELETE FROM `schema_migrations` WHERE `version` = '011';
+```
+
 ### Roll back `010` (payments & returns extensions)
 ```sql
 ALTER TABLE `returns` DROP COLUMN `restocked_at`;
@@ -167,3 +185,32 @@ DROP TABLE IF EXISTS `schema_migrations`;
 ```
 
 *(Never drop the original 13 tables: `users`, `categories`, `products`, `product_images`, `product_variants`, `carts`, `cart_items`, `wishlist`, `addresses`, `orders`, `order_items`, `payments`, `reviews`.)*
+
+
+### Rollback `012:analytics_notifications_extensions`
+```sql
+ALTER TABLE `notifications`
+  DROP INDEX `uq_notifications_dedupe_key`,
+  DROP COLUMN `dedupe_key`;
+
+ALTER TABLE `products` DROP COLUMN `cost_price`;
+ALTER TABLE `product_variants` DROP COLUMN `cost_price`;
+
+DELETE FROM `schema_migrations` WHERE `version` = '012';
+```
+
+### Rollback `013:analytics_performance_indexes`
+```sql
+ALTER TABLE `orders` DROP INDEX `idx_orders_created_at`;
+ALTER TABLE `payments` DROP INDEX `idx_payments_created_at`;
+ALTER TABLE `payments` DROP INDEX `idx_payments_status_created_at`;
+ALTER TABLE `refunds` DROP INDEX `idx_refunds_status_created_at`;
+ALTER TABLE `returns` DROP INDEX `idx_returns_status_created_at`;
+ALTER TABLE `activity_logs` DROP INDEX `idx_activity_logs_created_at`;
+ALTER TABLE `users` DROP INDEX `idx_users_role_created_at`;
+ALTER TABLE `reviews` DROP INDEX `idx_reviews_is_flagged`;
+ALTER TABLE `coupon_usage` DROP INDEX `idx_coupon_usage_created_at`;
+ALTER TABLE `shipments` DROP INDEX `idx_shipments_updated_at`;
+
+DELETE FROM `schema_migrations` WHERE `version` = '013';
+```

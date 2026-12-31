@@ -290,7 +290,252 @@ class MigrationRunner {
       applied.add('$prrVersion:$prrName');
     }
 
+    // Version 011: marketing extensions (coupons, banners, reviews).
+    const mktVersion = '011';
+    const mktName = 'marketing_management_extensions';
+    final mktChecksum = _sha256Hex('hollin-marketing-management-v1');
+    if (existingMap.containsKey(mktVersion)) {
+      skipped.add('$mktVersion:$mktName');
+    } else if (dryRun) {
+      applied.add('$mktVersion:$mktName (dry-run)');
+    } else {
+      final mNotes = await _applyMarketingExtensions();
+      notes.addAll(mNotes);
+      await db.execute(
+        '''
+        INSERT INTO schema_migrations (version, name, checksum)
+        VALUES (:version, :name, :checksum)
+        ON DUPLICATE KEY UPDATE version = version
+        ''',
+        {
+          'version': mktVersion,
+          'name': mktName,
+          'checksum': mktChecksum,
+        },
+      );
+      applied.add('$mktVersion:$mktName');
+    }
+
+    // Version 012: analytics & notifications extensions (dedupe_key + cost_price).
+    const anVersion = '012';
+    const anName = 'analytics_notifications_extensions';
+    final anChecksum = _sha256Hex('hollin-analytics-notifications-v1');
+    if (existingMap.containsKey(anVersion)) {
+      skipped.add('$anVersion:$anName');
+    } else if (dryRun) {
+      applied.add('$anVersion:$anName (dry-run)');
+    } else {
+      final aNotes = await _applyAnalyticsNotificationsExtensions();
+      notes.addAll(aNotes);
+      await db.execute(
+        '''
+        INSERT INTO schema_migrations (version, name, checksum)
+        VALUES (:version, :name, :checksum)
+        ON DUPLICATE KEY UPDATE version = version
+        ''',
+        {
+          'version': anVersion,
+          'name': anName,
+          'checksum': anChecksum,
+        },
+      );
+      applied.add('$anVersion:$anName');
+    }
+
+    // Version 013: analytics & operational query performance indexes.
+    const idxVersion = '013';
+    const idxName = 'analytics_performance_indexes';
+    final idxChecksum = _sha256Hex('hollin-analytics-performance-indexes-v1');
+    if (existingMap.containsKey(idxVersion)) {
+      skipped.add('$idxVersion:$idxName');
+    } else if (dryRun) {
+      applied.add('$idxVersion:$idxName (dry-run)');
+    } else {
+      final iNotes = await _applyAnalyticsPerformanceIndexes();
+      notes.addAll(iNotes);
+      await db.execute(
+        '''
+        INSERT INTO schema_migrations (version, name, checksum)
+        VALUES (:version, :name, :checksum)
+        ON DUPLICATE KEY UPDATE version = version
+        ''',
+        {
+          'version': idxVersion,
+          'name': idxName,
+          'checksum': idxChecksum,
+        },
+      );
+      applied.add('$idxVersion:$idxName');
+    }
+
     return MigrationSummary(applied: applied, skipped: skipped, notes: notes);
+  }
+
+  Future<List<String>> _applyAnalyticsPerformanceIndexes() async {
+    final notes = <String>[];
+    const indexes = <(String table, String indexName, String columnsSql)>[
+      ('orders', 'idx_orders_created_at', '(`created_at`)'),
+      ('payments', 'idx_payments_created_at', '(`created_at`)'),
+      ('payments', 'idx_payments_status_created_at', '(`status`, `created_at`)'),
+      ('refunds', 'idx_refunds_status_created_at', '(`status`, `created_at`)'),
+      ('returns', 'idx_returns_status_created_at', '(`status`, `created_at`)'),
+      ('activity_logs', 'idx_activity_logs_created_at', '(`created_at`)'),
+      ('users', 'idx_users_role_created_at', '(`role`, `created_at`)'),
+      ('reviews', 'idx_reviews_is_flagged', '(`is_flagged`)'),
+      ('coupon_usage', 'idx_coupon_usage_created_at', '(`created_at`)'),
+      ('shipments', 'idx_shipments_updated_at', '(`updated_at`)'),
+    ];
+
+    for (final (table, indexName, columnsSql) in indexes) {
+      if (!await _indexExists(table, indexName)) {
+        await db.execute(
+          'ALTER TABLE `$table` ADD KEY `$indexName` $columnsSql',
+        );
+        notes.add('Added index $table.$indexName');
+      }
+    }
+
+    return notes;
+  }
+
+  Future<List<String>> _applyAnalyticsNotificationsExtensions() async {
+    final notes = <String>[];
+
+    if (!await _columnExists('notifications', 'dedupe_key')) {
+      await db.execute(
+        'ALTER TABLE `notifications` ADD COLUMN `dedupe_key` VARCHAR(120) NULL AFTER `entity_id`',
+      );
+      notes.add('Added column notifications.dedupe_key');
+    }
+    if (!await _indexExists('notifications', 'uq_notifications_dedupe_key')) {
+      await db.execute(
+        'ALTER TABLE `notifications` ADD UNIQUE KEY `uq_notifications_dedupe_key` (`dedupe_key`)',
+      );
+      notes.add('Added unique index notifications.uq_notifications_dedupe_key');
+    }
+    if (!await _columnExists('products', 'cost_price')) {
+      await db.execute(
+        'ALTER TABLE `products` ADD COLUMN `cost_price` DECIMAL(10,2) NULL AFTER `compare_at_price`',
+      );
+      notes.add('Added column products.cost_price');
+    }
+    if (!await _columnExists('product_variants', 'cost_price')) {
+      await db.execute(
+        'ALTER TABLE `product_variants` ADD COLUMN `cost_price` DECIMAL(10,2) NULL AFTER `price_override`',
+      );
+      notes.add('Added column product_variants.cost_price');
+    }
+
+    return notes;
+  }
+
+  Future<List<String>> _applyMarketingExtensions() async {
+    final notes = <String>[];
+
+    // 1. Expand coupons for free_shipping, product/category scoping, first_order_only, allow_stacking.
+    await db.execute(
+      '''
+      ALTER TABLE `coupons`
+      MODIFY COLUMN `discount_type`
+      ENUM('percent', 'fixed', 'free_shipping') NOT NULL
+      ''',
+    );
+    notes.add('Expanded coupons.discount_type ENUM with free_shipping');
+
+    if (!await _columnExists('coupons', 'product_id')) {
+      await db.execute(
+        'ALTER TABLE `coupons` ADD COLUMN `product_id` BIGINT UNSIGNED NULL AFTER `used_count`',
+      );
+      notes.add('Added column coupons.product_id');
+    }
+    if (!await _foreignKeyExists('coupons', 'fk_coupons_product')) {
+      await db.execute(
+        '''
+        ALTER TABLE `coupons`
+        ADD CONSTRAINT `fk_coupons_product`
+          FOREIGN KEY (`product_id`) REFERENCES `products` (`id`)
+          ON DELETE SET NULL ON UPDATE CASCADE
+        ''',
+      );
+      notes.add('Added FK coupons.fk_coupons_product');
+    }
+    if (!await _columnExists('coupons', 'category_id')) {
+      await db.execute(
+        'ALTER TABLE `coupons` ADD COLUMN `category_id` BIGINT UNSIGNED NULL AFTER `product_id`',
+      );
+      notes.add('Added column coupons.category_id');
+    }
+    if (!await _foreignKeyExists('coupons', 'fk_coupons_category')) {
+      await db.execute(
+        '''
+        ALTER TABLE `coupons`
+        ADD CONSTRAINT `fk_coupons_category`
+          FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`)
+          ON DELETE SET NULL ON UPDATE CASCADE
+        ''',
+      );
+      notes.add('Added FK coupons.fk_coupons_category');
+    }
+    if (!await _columnExists('coupons', 'first_order_only')) {
+      await db.execute(
+        'ALTER TABLE `coupons` ADD COLUMN `first_order_only` BOOLEAN NOT NULL DEFAULT FALSE AFTER `category_id`',
+      );
+      notes.add('Added column coupons.first_order_only');
+    }
+    if (!await _columnExists('coupons', 'allow_stacking')) {
+      await db.execute(
+        'ALTER TABLE `coupons` ADD COLUMN `allow_stacking` BOOLEAN NOT NULL DEFAULT FALSE AFTER `first_order_only`',
+      );
+      notes.add('Added column coupons.allow_stacking');
+    }
+
+    // 2. Extend banners for slider/flash_sale/seasonal types & product deep links.
+    if (!await _columnExists('banners', 'banner_type')) {
+      await db.execute(
+        "ALTER TABLE `banners` ADD COLUMN `banner_type` ENUM('banner', 'slider', 'flash_sale', 'seasonal') NOT NULL DEFAULT 'banner' AFTER `placement`",
+      );
+      notes.add('Added column banners.banner_type');
+    }
+    if (!await _columnExists('banners', 'discount_label')) {
+      await db.execute(
+        'ALTER TABLE `banners` ADD COLUMN `discount_label` VARCHAR(60) NULL AFTER `button_text`',
+      );
+      notes.add('Added column banners.discount_label');
+    }
+    if (!await _columnExists('banners', 'target_product_slug')) {
+      await db.execute(
+        'ALTER TABLE `banners` ADD COLUMN `target_product_slug` VARCHAR(100) NULL AFTER `target_category_slug`',
+      );
+      notes.add('Added column banners.target_product_slug');
+    }
+
+    // 3. Extend reviews for replies & flagging.
+    if (!await _columnExists('reviews', 'admin_reply')) {
+      await db.execute(
+        'ALTER TABLE `reviews` ADD COLUMN `admin_reply` TEXT NULL AFTER `status`',
+      );
+      notes.add('Added column reviews.admin_reply');
+    }
+    if (!await _columnExists('reviews', 'admin_replied_at')) {
+      await db.execute(
+        'ALTER TABLE `reviews` ADD COLUMN `admin_replied_at` TIMESTAMP NULL AFTER `admin_reply`',
+      );
+      notes.add('Added column reviews.admin_replied_at');
+    }
+    if (!await _columnExists('reviews', 'is_flagged')) {
+      await db.execute(
+        'ALTER TABLE `reviews` ADD COLUMN `is_flagged` BOOLEAN NOT NULL DEFAULT FALSE AFTER `admin_replied_at`',
+      );
+      notes.add('Added column reviews.is_flagged');
+    }
+    if (!await _columnExists('reviews', 'flag_reason')) {
+      await db.execute(
+        'ALTER TABLE `reviews` ADD COLUMN `flag_reason` VARCHAR(255) NULL AFTER `is_flagged`',
+      );
+      notes.add('Added column reviews.flag_reason');
+    }
+
+    return notes;
   }
 
   Future<List<String>> _applyPrrExtensions() async {

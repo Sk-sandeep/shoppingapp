@@ -297,12 +297,12 @@ class PaymentsReturnsRepository {
 
     try {
       await _db.transactional<void>((conn) async {
+        // Single-table FOR UPDATE avoids mysql_client_plus 0.2.0 JOIN+FOR UPDATE deadlock crash.
         final retRes = await conn.execute(
           '''
-          SELECT r.*, oi.variant_id, oi.product_id, oi.sku_snapshot
-          FROM returns r
-          LEFT JOIN order_items oi ON oi.id = r.order_item_id
-          WHERE r.id = :id
+          SELECT *
+          FROM returns
+          WHERE id = :id
           LIMIT 1
           FOR UPDATE
           ''',
@@ -310,6 +310,24 @@ class PaymentsReturnsRepository {
         );
         if (retRes.rows.isEmpty) throw const ApiException(404, 'Return request not found.');
         final m = retRes.rows.first.assoc();
+        int? orderItemVariantId;
+        if (m['order_item_id'] != null) {
+          final oiRes = await conn.execute(
+            '''
+            SELECT variant_id, product_id, sku_snapshot
+            FROM order_items
+            WHERE id = :oiid
+            LIMIT 1
+            ''',
+            {'oiid': _int(m, 'order_item_id')},
+          );
+          if (oiRes.rows.isNotEmpty) {
+            final oim = oiRes.rows.first.assoc();
+            if (oim['variant_id'] != null) {
+              orderItemVariantId = _int(oim, 'variant_id');
+            }
+          }
+        }
         final effectiveCond = condition.isNotEmpty ? condition : _str(m, 'condition_status', 'pending');
         final restockFlag = _str(m, 'restock_items') == '1';
         final alreadyRestocked = m['restocked_at'] != null;
@@ -340,8 +358,8 @@ class PaymentsReturnsRepository {
             effectiveCond == 'sellable' &&
             restockFlag &&
             !alreadyRestocked &&
-            m['variant_id'] != null) {
-          final vid = _int(m, 'variant_id');
+            orderItemVariantId != null) {
+          final vid = orderItemVariantId;
           final qty = _int(m, 'quantity', 1);
           final vRes = await conn.execute(
             'SELECT product_id, sku, stock_qty FROM product_variants WHERE id = :vid LIMIT 1 FOR UPDATE',

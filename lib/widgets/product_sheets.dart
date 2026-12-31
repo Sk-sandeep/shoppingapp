@@ -193,21 +193,33 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                           listenable: store,
                           builder: (_, _) {
                             final saved = store.isSaved(p.id);
-                            return GestureDetector(
-                              onTap: () => store.toggleSaved(p.id),
-                              child: Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Colors.white.withValues(alpha: 0.94),
-                                ),
-                                child: Icon(
-                                  saved
-                                      ? Icons.favorite_rounded
-                                      : Icons.favorite_border_rounded,
-                                  color: saved ? t.vermilion : t.ink,
-                                  size: 20,
+                            final label = saved
+                                ? 'Remove from saved'
+                                : 'Save product';
+                            return Semantics(
+                              button: true,
+                              toggled: saved,
+                              label: label,
+                              child: Tooltip(
+                                message: label,
+                                excludeFromSemantics: true,
+                                child: GestureDetector(
+                                  onTap: () => store.toggleSaved(p.id),
+                                  child: Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Colors.white.withValues(alpha: 0.94),
+                                    ),
+                                    child: Icon(
+                                      saved
+                                          ? Icons.favorite_rounded
+                                          : Icons.favorite_border_rounded,
+                                      color: saved ? t.vermilion : t.ink,
+                                      size: 20,
+                                    ),
+                                  ),
                                 ),
                               ),
                             );
@@ -488,18 +500,23 @@ Future<void> showBagSheet({
   required BuildContext context,
   required StoreController store,
 }) {
+  final parentContext = context;
   return showModalBottomSheet<void>(
-    context: context,
+    context: parentContext,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => _BagSheet(store: store),
+    builder: (_) => _BagSheet(store: store, parentContext: parentContext),
   );
 }
 
 class _BagSheet extends StatelessWidget {
-  const _BagSheet({required this.store});
+  const _BagSheet({
+    required this.store,
+    required this.parentContext,
+  });
 
   final StoreController store;
+  final BuildContext parentContext;
 
   @override
   Widget build(BuildContext context) {
@@ -550,6 +567,7 @@ class _BagSheet extends StatelessWidget {
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Close bag',
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.close_rounded, size: 22),
                     ),
@@ -687,6 +705,7 @@ class _BagSheet extends StatelessWidget {
                                 _QtyButton(
                                   icon: Icons.remove_rounded,
                                   color: t.ink,
+                                  semanticLabel: 'Decrease quantity',
                                   onTap: () => store.updateQuantity(entry, -1),
                                 ),
                                 Padding(
@@ -703,6 +722,7 @@ class _BagSheet extends StatelessWidget {
                                 _QtyButton(
                                   icon: Icons.add_rounded,
                                   color: t.ink,
+                                  semanticLabel: 'Increase quantity',
                                   onTap: () => store.updateQuantity(entry, 1),
                                 ),
                               ],
@@ -757,12 +777,17 @@ class _BagSheet extends StatelessWidget {
                             ),
                           ),
                           onPressed: () {
+                            final hostContext = parentContext;
                             Navigator.of(context).pop();
+                            if (!hostContext.mounted) return;
                             if (!store.isAuthenticated) {
-                              showAuthSheet(context: context, store: store);
+                              showAuthSheet(context: hostContext, store: store);
                               return;
                             }
-                            showCheckoutSheet(context: context, store: store);
+                            showCheckoutSheet(
+                              context: hostContext,
+                              store: store,
+                            );
                           },
                           child: const Text(
                             'Checkout',
@@ -789,21 +814,31 @@ class _QtyButton extends StatelessWidget {
   const _QtyButton({
     required this.icon,
     required this.color,
+    required this.semanticLabel,
     required this.onTap,
   });
 
   final IconData icon;
   final Color color;
+  final String semanticLabel;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.all(7),
-        child: Icon(icon, size: 16, color: color),
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      child: Tooltip(
+        message: semanticLabel,
+        excludeFromSemantics: true,
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.all(7),
+            child: Icon(icon, size: 16, color: color),
+          ),
+        ),
       ),
     );
   }

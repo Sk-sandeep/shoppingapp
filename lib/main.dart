@@ -405,30 +405,39 @@ class _StorefrontShellState extends State<StorefrontShell>
                           ],
                         ),
                       ),
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _searchOpen = !_searchOpen;
-                            if (!_searchOpen) {
-                              _searchController.clear();
-                              _store.setSearchQuery('');
-                              _store.clearAllFilters();
-                            }
-                          });
-                        },
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: t.subtleSurface,
-                          ),
-                          child: Icon(
-                            _searchOpen
-                                ? Icons.close_rounded
-                                : Icons.search_rounded,
-                            size: 20,
-                            color: t.ink,
+                      Semantics(
+                        button: true,
+                        label: _searchOpen ? 'Close search' : 'Search products',
+                        child: Tooltip(
+                          message:
+                              _searchOpen ? 'Close search' : 'Search products',
+                          excludeFromSemantics: true,
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _searchOpen = !_searchOpen;
+                                if (!_searchOpen) {
+                                  _searchController.clear();
+                                  _store.setSearchQuery('');
+                                  _store.clearAllFilters();
+                                }
+                              });
+                            },
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: t.subtleSurface,
+                              ),
+                              child: Icon(
+                                _searchOpen
+                                    ? Icons.close_rounded
+                                    : Icons.search_rounded,
+                                size: 20,
+                                color: t.ink,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -731,13 +740,13 @@ class _StorefrontShellState extends State<StorefrontShell>
         crossAxisCount: 2,
         crossAxisSpacing: 14,
         mainAxisSpacing: 18,
-        childAspectRatio: 0.72,
+        childAspectRatio: 0.67,
       ),
       delegate: SliverChildBuilderDelegate(
         (context, index) {
           final product = items[index];
           return ProductCard(
-            imageHeight: 176,
+            imageHeight: null,
             product: product,
             inBag: _store.isInBag(product.id),
             currencySymbol: _store.currency,
@@ -775,19 +784,27 @@ class _StorefrontShellState extends State<StorefrontShell>
               sliver: SliverToBoxAdapter(
                 child: Row(
                   children: [
-                    GestureDetector(
-                      onTap: _store.clearCategory,
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: t.subtleSurface,
-                        ),
-                        child: Icon(
-                          Icons.arrow_back_rounded,
-                          size: 20,
-                          color: t.ink,
+                    Semantics(
+                      button: true,
+                      label: 'Back',
+                      child: Tooltip(
+                        message: 'Back',
+                        excludeFromSemantics: true,
+                        child: GestureDetector(
+                          onTap: _store.clearCategory,
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: t.subtleSurface,
+                            ),
+                            child: Icon(
+                              Icons.arrow_back_rounded,
+                              size: 20,
+                              color: t.ink,
+                            ),
+                          ),
                         ),
                       ),
                     ),

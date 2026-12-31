@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Renders either a bundled local asset (`assets/images/...`) OR any remote
-/// image URL (`https://...` / `http://...`) pushed from the backend server.
+import '../services/backend_service.dart';
+
+/// Renders either a bundled local asset (`assets/images/...`), a relative
+/// backend path (`/assets/...`), OR any remote image URL (`https://...` /
+/// `http://...`) pushed from the backend server.
 class SmartProductImage extends StatelessWidget {
   const SmartProductImage({
     super.key,
@@ -10,6 +13,7 @@ class SmartProductImage extends StatelessWidget {
     this.fit = BoxFit.cover,
     this.cacheWidth,
     this.cacheHeight,
+    this.baseUrl,
   });
 
   final String path;
@@ -17,9 +21,20 @@ class SmartProductImage extends StatelessWidget {
   final BoxFit fit;
   final int? cacheWidth;
   final int? cacheHeight;
+  final String? baseUrl;
 
-  bool get _isNetwork =>
+  bool get _isAbsoluteNetwork =>
       path.startsWith('http://') || path.startsWith('https://');
+
+  bool get _isRelativeNetwork => path.startsWith('/');
+
+  String get _resolvedNetworkUrl {
+    if (_isAbsoluteNetwork) return path;
+    final base = (baseUrl ?? BackendService.activeBaseUrl).trim();
+    final normalizedBase =
+        base.endsWith('/') ? base.substring(0, base.length - 1) : base;
+    return '$normalizedBase$path';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,12 +46,30 @@ class SmartProductImage extends StatelessWidget {
           ),
         );
 
-    if (_isNetwork) {
+    if (_isAbsoluteNetwork || _isRelativeNetwork) {
       return Image.network(
-        path,
+        _resolvedNetworkUrl,
         fit: fit,
         cacheWidth: cacheWidth,
         cacheHeight: cacheHeight,
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          final total = loadingProgress.expectedTotalBytes;
+          final progress = total != null && total > 0
+              ? loadingProgress.cumulativeBytesLoaded / total
+              : null;
+          return Center(
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                value: progress,
+                color: isDarkCard ? Colors.white54 : Colors.black26,
+              ),
+            ),
+          );
+        },
         errorBuilder: (_, _, _) => fallback(),
       );
     }

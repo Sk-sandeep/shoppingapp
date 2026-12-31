@@ -21,18 +21,29 @@ class BackendApiException implements Exception {
 ///
 /// Override default URL at build/run time with:
 ///   flutter run -d chrome --dart-define=API_URL=http://localhost:8080
+/// (`API_BASE_URL` is also accepted as a fallback if `API_URL` is unset/empty)
 /// or change it live from the Profile tab inside the app.
 class BackendService {
   BackendService({String? initialBaseUrl})
-      : baseUrl = _normalize(
-          initialBaseUrl ??
-              const String.fromEnvironment(
-                'API_URL',
-                defaultValue: 'http://localhost:8080',
-              ),
-        );
+      : baseUrl = _normalize(initialBaseUrl ?? _defaultBaseUrl()) {
+    _activeBaseUrl = baseUrl;
+  }
+
+  static String _activeBaseUrl = _defaultBaseUrl();
+
+  /// Most recently configured backend base URL, used to resolve relative
+  /// media paths (e.g. `/assets/...`) returned by the API.
+  static String get activeBaseUrl => _activeBaseUrl;
 
   String baseUrl;
+
+  static String _defaultBaseUrl() {
+    const primary = String.fromEnvironment('API_URL');
+    if (primary.trim().isNotEmpty) return primary;
+    const legacy = String.fromEnvironment('API_BASE_URL');
+    if (legacy.trim().isNotEmpty) return legacy;
+    return 'http://localhost:8080';
+  }
 
   static String _normalize(String url) {
     final trimmed = url.trim();
@@ -44,6 +55,7 @@ class BackendService {
 
   void setBaseUrl(String nextUrl) {
     baseUrl = _normalize(nextUrl);
+    _activeBaseUrl = baseUrl;
   }
 
   Uri _uri(String path, [Map<String, String>? queryParameters]) {
@@ -610,39 +622,5 @@ class BackendService {
     }
     final data = _decodeObject(res.body);
     return OrderRecord.fromJson(data['order'] as Map<String, dynamic>? ?? {});
-  }
-
-  Future<bool> submitOrder({
-    required List<CartEntry> items,
-    required double total,
-    String? token,
-  }) async {
-    try {
-      final payload = {
-        'total': total,
-        'items': items
-            .map(
-              (e) => {
-                'id': e.product.id,
-                'name': e.product.name,
-                'size': e.size,
-                if (e.colour != null) 'colour': e.colour,
-                'quantity': e.quantity,
-                'price': e.effectivePrice,
-              },
-            )
-            .toList(),
-      };
-      final res = await http
-          .post(
-            _uri('/api/orders'),
-            headers: _headers(token: token),
-            body: jsonEncode(payload),
-          )
-          .timeout(const Duration(seconds: 4));
-      return res.statusCode >= 200 && res.statusCode < 300;
-    } catch (_) {
-      return false;
-    }
   }
 }

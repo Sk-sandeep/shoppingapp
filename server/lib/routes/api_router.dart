@@ -15,10 +15,13 @@ import '../middleware/rbac_middleware.dart';
 import '../repositories/activity_log_repository.dart';
 import '../repositories/address_repository.dart';
 import '../repositories/admin_repository.dart';
+import '../repositories/analytics_repository.dart';
 import '../repositories/cart_repository.dart';
 import '../repositories/customer_repository.dart';
 import '../repositories/dashboard_repository.dart';
 import '../repositories/inventory_repository.dart';
+import '../repositories/marketing_repository.dart';
+import '../repositories/notifications_repository.dart';
 import '../repositories/order_repository.dart';
 import '../repositories/payments_returns_repository.dart';
 import '../repositories/product_repository.dart';
@@ -27,6 +30,7 @@ import '../repositories/settings_repository.dart';
 import '../repositories/user_repository.dart';
 import '../repositories/wishlist_repository.dart';
 import '../store/json_store.dart';
+import '../utils/analytics_pdf.dart';
 import '../utils/invoice_pdf.dart';
 import '../utils/json_response.dart';
 
@@ -47,7 +51,10 @@ Handler buildRootHandler({
   required AdminRepository adminRepository,
   required CustomerRepository customerRepository,
   required DashboardRepository dashboardRepository,
+  required AnalyticsRepository analyticsRepository,
   required InventoryRepository inventoryRepository,
+  required MarketingRepository marketingRepository,
+  required NotificationsRepository notificationsRepository,
   required RbacRepository rbacRepository,
   required ActivityLogRepository activityLogRepository,
   required SettingsRepository settingsRepository,
@@ -55,7 +62,9 @@ Handler buildRootHandler({
   required JwtService jwtService,
   required File adminHtmlFile,
   required Directory assetsDir,
+  Directory? dataDir,
 }) {
+  final effectiveDataDir = dataDir ?? store.configFile.parent;
   final router = Router();
 
   Future<Response> serveAdmin(Request req) async {
@@ -480,8 +489,10 @@ Handler buildRootHandler({
     final baseConfig = Map<String, dynamic>.from(store.getConfig());
     final categories = await productRepository.listCategories();
     final products = await productRepository.listProducts();
+    final activeBanners = await marketingRepository.listBanners(activeOnly: true);
     baseConfig['categories'] = categories;
     baseConfig['products'] = products;
+    baseConfig['banners'] = activeBanners;
 
     // Pick a valid featured product if sections.featuredProductId exists in DB.
     final sections = baseConfig['sections'];
@@ -495,20 +506,91 @@ Handler buildRootHandler({
     return jsonResponse(baseConfig);
   });
 
+  Future<void> writeConfigBackup(String reason) async {
+    try {
+      final dir = Directory('${effectiveDataDir.path}${Platform.pathSeparator}backups');
+      if (!dir.existsSync()) dir.createSync(recursive: true);
+      final ts = DateTime.now().toUtc().toIso8601String().replaceAll(RegExp(r'[:.]'), '-');
+      final file = File('${dir.path}${Platform.pathSeparator}store_config.$ts.$reason.json');
+      await file.writeAsString(const JsonEncoder.withIndent('  ').convert(store.getConfig()));
+    } catch (e) {
+      stderr.writeln('Config backup warning ($reason): $e');
+    }
+  }
+
   router.put('/api/config', (Request req) async {
+    final claims = getAuthClaims(req);
+    if (claims == null || !claims.isAdmin) {
+      throw const ApiException(401, 'Administrator authentication required.');
+    }
+    final access = await rbacRepository.resolveUserAccess(claims.userId);
+    if (!access.isSuperAdmin && access.roleSlug != 'owner') {
+      throw const ApiException(403, 'Owner-only access: only Owner/Super Admin can overwrite full config.');
+    }
     final body = await readJsonObject(req, maxBytes: 1024 * 1024);
+    if (body['brand'] is! Map || body['theme'] is! Map) {
+      throw const ApiException(400, 'Invalid config JSON: "brand" and "theme" objects are required.');
+    }
+    await writeConfigBackup('pre-replace');
     final updated = await store.replaceConfig(body);
+    await activityLogRepository.recordSafe(
+      actorUserId: claims.userId,
+      actorEmail: claims.email,
+      action: 'config.replace',
+      entityType: 'store_config',
+      summary: 'Replaced full store_config.json (backup saved)',
+      metadata: {'keys': body.keys.toList()},
+      ipAddress: clientIp(req),
+      userAgent: req.headers['user-agent'],
+    );
     return jsonResponse(updated);
   });
 
   router.patch('/api/config', (Request req) async {
+    final claims = getAuthClaims(req);
+    if (claims == null || !claims.isAdmin) {
+      throw const ApiException(401, 'Administrator authentication required.');
+    }
+    final access = await rbacRepository.resolveUserAccess(claims.userId);
+    if (!access.isSuperAdmin && access.roleSlug != 'owner') {
+      throw const ApiException(403, 'Owner-only access: only Owner/Super Admin can patch store config.');
+    }
     final patch = await readJsonObject(req, maxBytes: 1024 * 1024);
+    await writeConfigBackup('pre-patch');
     final updated = await store.patchConfig(patch);
+    await activityLogRepository.recordSafe(
+      actorUserId: claims.userId,
+      actorEmail: claims.email,
+      action: 'config.patch',
+      entityType: 'store_config',
+      summary: 'Patched store_config.json (backup saved)',
+      metadata: {'keys': patch.keys.toList()},
+      ipAddress: clientIp(req),
+      userAgent: req.headers['user-agent'],
+    );
     return jsonResponse(updated);
   });
 
   router.post('/api/reset', (Request req) async {
+    final claims = getAuthClaims(req);
+    if (claims == null || !claims.isAdmin) {
+      throw const ApiException(401, 'Administrator authentication required.');
+    }
+    final access = await rbacRepository.resolveUserAccess(claims.userId);
+    if (!access.isSuperAdmin && access.roleSlug != 'owner') {
+      throw const ApiException(403, 'Owner-only access: only Owner/Super Admin can reset config.');
+    }
+    await writeConfigBackup('pre-reset');
     final reset = await store.resetConfig();
+    await activityLogRepository.recordSafe(
+      actorUserId: claims.userId,
+      actorEmail: claims.email,
+      action: 'config.reset',
+      entityType: 'store_config',
+      summary: 'Reset store_config.json to defaults (backup saved)',
+      ipAddress: clientIp(req),
+      userAgent: req.headers['user-agent'],
+    );
     return jsonResponse(reset);
   });
 
@@ -776,6 +858,431 @@ Handler buildRootHandler({
         return apiSuccess(data);
       },
       permission: 'dashboard.read',
+    ),
+  );
+
+  // ==========================================================================
+  // Public Authenticated Coupon Validation API (server-side discount truth)
+  // ==========================================================================
+  router.post(
+    '/api/coupons/validate',
+    const Pipeline()
+        .addMiddleware(requireJwtAuth(jwtService))
+        .addHandler((Request req) async {
+      final claims = getAuthClaims(req)!;
+      final body = await readJsonObject(req);
+      // Prevent unauthorized discount stacking (reject arrays/multiple codes).
+      final codes = body['codes'];
+      if (codes is List && codes.length > 1) {
+        throw const ApiException(
+          409,
+          'Coupon stacking is not permitted. Apply only one coupon per order.',
+        );
+      }
+      final code = body['code']?.toString() ?? '';
+      final (threshold, fee) = shippingRules();
+      final cart = await cartRepository.getCart(
+        claims.userId,
+        freeShippingThreshold: threshold,
+        shippingFee: fee,
+      );
+      final subtotal = (cart['subtotal'] as num?)?.toDouble() ?? 0.0;
+      final shipFee = (cart['shippingFee'] as num?)?.toDouble() ?? 0.0;
+      final cartItems = (cart['items'] is List)
+          ? (cart['items'] as List).whereType<Map<String, dynamic>>().toList()
+          : const <Map<String, dynamic>>[];
+
+      List<int> parseIdList(Object? raw, String field) {
+        if (raw is! List) {
+          throw ApiException(400, '"$field" must be an array of integer IDs.');
+        }
+        final ids = <int>[];
+        for (final entry in raw) {
+          final parsed = int.tryParse(entry.toString());
+          if (parsed == null || parsed <= 0) {
+            throw ApiException(400, '"$field" must contain positive integer IDs.');
+          }
+          ids.add(parsed);
+        }
+        return ids;
+      }
+
+      List<int> productIds;
+      if (body.containsKey('productIds') && body['productIds'] != null) {
+        productIds = parseIdList(body['productIds'], 'productIds');
+      } else {
+        productIds = <int>{
+          for (final item in cartItems)
+            if (item['product'] is Map && item['product']['dbId'] != null)
+              if ((int.tryParse(item['product']['dbId'].toString()) ?? 0) > 0)
+                int.parse(item['product']['dbId'].toString()),
+        }.toList();
+      }
+
+      List<int> categoryIds;
+      if (body.containsKey('categoryIds') && body['categoryIds'] != null) {
+        categoryIds = parseIdList(body['categoryIds'], 'categoryIds');
+      } else {
+        final slugs = <String>{
+          for (final item in cartItems)
+            if (item['product'] is Map && item['product']['categoryId'] != null)
+              item['product']['categoryId'].toString().trim(),
+        }..removeWhere((s) => s.isEmpty);
+        if (slugs.isEmpty) {
+          categoryIds = const <int>[];
+        } else {
+          final slugParams = <String, dynamic>{};
+          final placeholders = <String>[];
+          var i = 0;
+          for (final s in slugs) {
+            final k = 'cs$i';
+            placeholders.add(':$k');
+            slugParams[k] = s;
+            i++;
+          }
+          final catRes = await database.execute(
+            'SELECT id FROM categories WHERE slug IN (${placeholders.join(', ')})',
+            slugParams,
+          );
+          categoryIds = [
+            for (final row in catRes.rows)
+              if ((int.tryParse(row.colByName('id')?.toString() ?? '') ?? 0) > 0)
+                int.parse(row.colByName('id').toString()),
+          ];
+        }
+      }
+
+      final result = await marketingRepository.validateCouponForOrder(
+        code: code,
+        userId: claims.userId,
+        subtotal: subtotal,
+        shippingFee: shipFee,
+        productIds: productIds,
+        categoryIds: categoryIds,
+      );
+      return apiSuccess(result);
+    }),
+  );
+
+  Future<void> bumpStoreVersion() =>
+      store.patchConfig(const <String, dynamic>{});
+
+  // --- Admin Analytics & Reporting ---
+  router.get(
+    '/api/admin/analytics/overview',
+    adminOnly(
+      (Request req) async {
+        final qp = req.url.queryParameters;
+        final data = await analyticsRepository.getOverview(
+          rangeKey: qp['range'],
+          startDate: qp['startDate'],
+          endDate: qp['endDate'],
+        );
+        return apiSuccess(data);
+      },
+      permission: 'dashboard.read',
+    ),
+  );
+
+  router.get(
+    '/api/admin/analytics/export.csv',
+    adminOnly(
+      (Request req) async {
+        final qp = req.url.queryParameters;
+        final data = await analyticsRepository.getOverview(
+          rangeKey: qp['range'],
+          startDate: qp['startDate'],
+          endDate: qp['endDate'],
+        );
+        final csv = analyticsRepository.buildCsvReport(data);
+        final dr = data['dateRange'] as Map<String, dynamic>? ?? const {};
+        final fileName = 'hollin-analytics-${dr['startDate'] ?? 'report'}-to-${dr['endDate'] ?? 'now'}.csv';
+        return Response.ok(
+          csv,
+          headers: {
+            'content-type': 'text/csv; charset=utf-8',
+            'content-disposition': 'attachment; filename="$fileName"',
+          },
+        );
+      },
+      permission: 'dashboard.read',
+    ),
+  );
+
+  router.get(
+    '/api/admin/analytics/export.pdf',
+    adminOnly(
+      (Request req) async {
+        final qp = req.url.queryParameters;
+        final data = await analyticsRepository.getOverview(
+          rangeKey: qp['range'],
+          startDate: qp['startDate'],
+          endDate: qp['endDate'],
+        );
+        final pdfBytes = buildAnalyticsPdf(report: data);
+        final dr = data['dateRange'] as Map<String, dynamic>? ?? const {};
+        final fileName = 'hollin-analytics-${dr['startDate'] ?? 'report'}-to-${dr['endDate'] ?? 'now'}.pdf';
+        return Response.ok(
+          pdfBytes,
+          headers: {
+            'content-type': 'application/pdf',
+            'content-disposition': 'attachment; filename="$fileName"',
+          },
+        );
+      },
+      permission: 'dashboard.read',
+    ),
+  );
+
+  // --- Admin Notifications Center ---
+  router.get(
+    '/api/admin/notifications',
+    adminOnly(
+      (Request req) async {
+        final qp = req.url.queryParameters;
+        final limit = int.tryParse(qp['limit'] ?? '') ?? 50;
+        final unreadOnly = qp['unreadOnly'] == 'true';
+        final sync = qp['sync'] == 'true';
+        final data = await notificationsRepository.listNotifications(
+          limit: limit,
+          unreadOnly: unreadOnly,
+          category: qp['category'],
+          sync: sync,
+        );
+        return apiSuccess(data);
+      },
+      permission: 'dashboard.read',
+    ),
+  );
+
+  router.get(
+    '/api/admin/notifications/unread-count',
+    adminOnly(
+      (Request req) async {
+        final sync = req.url.queryParameters['sync'] == 'true';
+        if (sync) {
+          await notificationsRepository.syncOperationalAlerts();
+        }
+        final count = await notificationsRepository.getUnreadCount();
+        return apiSuccess({'unreadCount': count});
+      },
+      permission: 'dashboard.read',
+    ),
+  );
+
+  router.post(
+    '/api/admin/notifications/read-all',
+    adminOnly(
+      (Request req) async {
+        final updated = await notificationsRepository.markAllRead();
+        return apiSuccess({'markedRead': updated});
+      },
+      permission: 'dashboard.read',
+    ),
+  );
+
+  router.patch(
+    '/api/admin/notifications/<id>/read',
+    adminOnly(
+      (Request req) async {
+        final id = parseIntParam(req.params['id'], 'notification ID');
+        await notificationsRepository.markRead(id);
+        final count = await notificationsRepository.getUnreadCount();
+        return apiSuccess({'id': id, 'isRead': true, 'unreadCount': count});
+      },
+      permission: 'dashboard.read',
+    ),
+  );
+
+  router.get(
+    '/api/admin/notifications/preferences',
+    adminOnly(
+      (Request req) async {
+        final prefs = await notificationsRepository.getPreferences();
+        return apiSuccess({'preferences': prefs});
+      },
+      permission: 'dashboard.read',
+    ),
+  );
+
+  router.put(
+    '/api/admin/notifications/preferences',
+    adminOnly(
+      (Request req) async {
+        final claims = getAuthClaims(req)!;
+        final body = await readJsonObject(req);
+        final prefs = await notificationsRepository.updatePreferences(
+          body,
+          updatedBy: claims.userId,
+        );
+        return apiSuccess({'preferences': prefs});
+      },
+      permission: 'dashboard.read',
+    ),
+  );
+
+  // --- Admin Marketing: Coupons, Banners & Reviews ---
+  router.get(
+    '/api/admin/coupons',
+    adminOnly(
+      (Request req) async {
+        final coupons = await marketingRepository.listCoupons();
+        return apiSuccess({'coupons': coupons});
+      },
+      permission: 'coupons.read',
+    ),
+  );
+
+  router.get(
+    '/api/admin/coupons/generate-code',
+    adminOnly(
+      (Request req) async {
+        final prefix = req.url.queryParameters['prefix'] ?? 'HOL';
+        return apiSuccess({'code': marketingRepository.generateCouponCode(prefix: prefix)});
+      },
+      permission: 'coupons.write',
+    ),
+  );
+
+  router.post(
+    '/api/admin/coupons',
+    adminOnly(
+      (Request req) async {
+        final claims = getAuthClaims(req)!;
+        final body = await readJsonObject(req);
+        final coupon = await marketingRepository.createCoupon(
+          body: body,
+          actorUserId: claims.userId,
+        );
+        await logAdminAction(
+          req,
+          action: 'coupon.create',
+          entityType: 'coupon',
+          entityId: coupon['id']?.toString(),
+          summary: 'Created coupon ${coupon['code']}',
+        );
+        return apiSuccess({'coupon': coupon}, status: 201);
+      },
+      permission: 'coupons.write',
+    ),
+  );
+
+  router.patch(
+    '/api/admin/coupons/<id>',
+    adminOnly(
+      (Request req) async {
+        final id = parseIntParam(req.params['id'], 'coupon ID');
+        final body = await readJsonObject(req);
+        final coupon = await marketingRepository.updateCoupon(
+          couponId: id,
+          body: body,
+        );
+        await logAdminAction(
+          req,
+          action: 'coupon.update',
+          entityType: 'coupon',
+          entityId: '$id',
+          summary: 'Updated coupon ${coupon['code']}',
+        );
+        return apiSuccess({'coupon': coupon});
+      },
+      permission: 'coupons.write',
+    ),
+  );
+
+  router.post(
+    '/api/admin/banners/reorder',
+    adminOnly(
+      (Request req) async {
+        final body = await readJsonObject(req);
+        final rawIds = body['bannerIds'];
+        if (rawIds is! List) {
+          throw const ApiException(400, '"bannerIds" must be an array.');
+        }
+        final ids = rawIds
+            .map((e) => int.tryParse(e.toString()) ?? 0)
+            .where((id) => id > 0)
+            .toList();
+        await marketingRepository.reorderBanners(ids);
+        await bumpStoreVersion();
+        return apiSuccess({'reordered': ids.length});
+      },
+      permission: 'banners.write',
+    ),
+  );
+
+  router.post(
+    '/api/admin/banners',
+    adminOnly(
+      (Request req) async {
+        final body = await readJsonObject(req);
+        final banner = await marketingRepository.createBanner(body);
+        await bumpStoreVersion();
+        await logAdminAction(
+          req,
+          action: 'banner.create',
+          entityType: 'banner',
+          entityId: banner['id']?.toString(),
+          summary: 'Created promo banner "${banner['title']}"',
+        );
+        return apiSuccess({'banner': banner}, status: 201);
+      },
+      permission: 'banners.write',
+    ),
+  );
+
+  router.delete(
+    '/api/admin/banners/<id>',
+    adminOnly(
+      (Request req) async {
+        final id = parseIntParam(req.params['id'], 'banner ID');
+        await marketingRepository.deleteBanner(id);
+        await bumpStoreVersion();
+        return apiSuccess({'deleted': id});
+      },
+      permission: 'banners.write',
+    ),
+  );
+
+  router.get(
+    '/api/admin/reviews',
+    adminOnly(
+      (Request req) async {
+        final qp = req.url.queryParameters;
+        final rating = int.tryParse(qp['rating'] ?? '');
+        final flagged = qp['flagged'] == 'true';
+        final data = await marketingRepository.listReviews(
+          rating: rating,
+          status: qp['status'],
+          flaggedOnly: flagged ? true : null,
+        );
+        return apiSuccess(data);
+      },
+      permission: 'reviews.read',
+    ),
+  );
+
+  router.patch(
+    '/api/admin/reviews/<id>',
+    adminOnly(
+      (Request req) async {
+        final id = parseIntParam(req.params['id'], 'review ID');
+        final body = await readJsonObject(req);
+        final review = await marketingRepository.moderateReview(
+          reviewId: id,
+          body: body,
+        );
+        await bumpStoreVersion();
+        await logAdminAction(
+          req,
+          action: 'review.moderate',
+          entityType: 'review',
+          entityId: '$id',
+          summary: 'Moderated review #$id -> ${review['status']}',
+        );
+        return apiSuccess({'review': review});
+      },
+      permission: 'reviews.write',
     ),
   );
 
@@ -1062,11 +1569,100 @@ Handler buildRootHandler({
     '/api/admin/rbac/roles',
     adminOnly(
       (Request req) async {
+        await rbacRepository.ensureStandardRoles();
         final roles = await rbacRepository.listRolesWithPermissions();
         final permissions = await rbacRepository.listAllPermissions();
         return apiSuccess({'roles': roles, 'permissions': permissions});
       },
       permission: 'roles.read',
+    ),
+  );
+
+  router.post(
+    '/api/admin/rbac/roles',
+    adminOnly(
+      (Request req) async {
+        final body = await readJsonObject(req);
+        final perms = (body['permissions'] is List)
+            ? (body['permissions'] as List).map((e) => e.toString()).toList()
+            : const <String>[];
+        final role = await rbacRepository.createRole(
+          slug: body['slug']?.toString() ?? '',
+          name: body['name']?.toString() ?? '',
+          description: body['description']?.toString(),
+          permissionCodes: perms,
+        );
+        await logAdminAction(
+          req,
+          action: 'role.create',
+          entityType: 'admin_role',
+          entityId: role['id']?.toString(),
+          summary: 'Created role "${role['name']}"',
+          metadata: {'after': {'slug': role['slug'], 'permissions': perms}},
+        );
+        return apiSuccess({'role': role}, status: 201);
+      },
+      permission: 'roles.write',
+    ),
+  );
+
+  router.put(
+    '/api/admin/rbac/roles/<id>/permissions',
+    adminOnly(
+      (Request req) async {
+        final roleId = parseIntParam(req.params['id'], 'role ID');
+        final body = await readJsonObject(req);
+        final rawPerms = body['permissions'];
+        if (rawPerms is! List) {
+          throw const ApiException(400, '"permissions" must be an array of permission codes.');
+        }
+        final perms = rawPerms.map((e) => e.toString()).toList();
+        await rbacRepository.updateRolePermissions(roleId: roleId, permissionCodes: perms);
+        await logAdminAction(
+          req,
+          action: 'role.permissions.update',
+          entityType: 'admin_role',
+          entityId: '$roleId',
+          summary: 'Updated permissions for role #$roleId',
+          metadata: {'after': {'permissions': perms}},
+        );
+        return apiSuccess({'roleId': roleId, 'permissions': perms});
+      },
+      permission: 'roles.write',
+    ),
+  );
+
+  router.get(
+    '/api/admin/rbac/admins',
+    adminOnly(
+      (Request req) async {
+        final admins = await rbacRepository.listAdminUsers();
+        return apiSuccess({'admins': admins});
+      },
+      permission: 'roles.read',
+    ),
+  );
+
+  router.patch(
+    '/api/admin/rbac/admins/<id>/role',
+    adminOnly(
+      (Request req) async {
+        final targetId = parseIntParam(req.params['id'], 'admin user ID');
+        final body = await readJsonObject(req);
+        final roleId = int.tryParse(body['roleId']?.toString() ?? '') ?? 0;
+        if (roleId <= 0) throw const ApiException(400, 'Valid "roleId" is required.');
+        await rbacRepository.assignAdminRole(targetUserId: targetId, newRoleId: roleId);
+        await logAdminAction(
+          req,
+          action: 'admin.role.assign',
+          entityType: 'user',
+          entityId: '$targetId',
+          summary: 'Assigned admin role #$roleId to user #$targetId',
+          metadata: {'after': {'adminRoleId': roleId}},
+        );
+        return apiSuccess({'userId': targetId, 'adminRoleId': roleId});
+      },
+      permission: 'roles.write',
     ),
   );
 
@@ -1103,6 +1699,89 @@ Handler buildRootHandler({
     ),
   );
 
+  router.put(
+    '/api/admin/settings',
+    adminOnly(
+      (Request req) async {
+        final claims = getAuthClaims(req)!;
+        final body = await readJsonObject(req);
+        final before = await settingsRepository.getAllSettings();
+        final allowedKeys = <String, String>{
+          'store_name': 'general',
+          'store_logo_url': 'general',
+          'contact_email': 'general',
+          'contact_phone': 'general',
+          'business_address': 'general',
+          'currency': 'general',
+          'tax_rate_percent': 'tax',
+          'tax_inclusive': 'tax',
+          'shipping_flat_fee': 'shipping',
+          'free_shipping_threshold': 'shipping',
+          'return_policy': 'policies',
+          'privacy_policy': 'policies',
+          'terms_and_conditions': 'policies',
+          'maintenance_mode': 'system',
+        };
+        final updatedKeys = <String>[];
+        for (final entry in allowedKeys.entries) {
+          if (body.containsKey(entry.key)) {
+            await settingsRepository.upsertSetting(
+              key: entry.key,
+              group: entry.value,
+              value: body[entry.key],
+              updatedBy: claims.userId,
+            );
+            updatedKeys.add(entry.key);
+          }
+        }
+        await logAdminAction(
+          req,
+          action: 'settings.update',
+          entityType: 'store_settings',
+          summary: 'Updated store settings: ${updatedKeys.join(', ')}',
+          metadata: {
+            'before': {for (final k in updatedKeys) k: before[k]?['value']},
+            'after': {for (final k in updatedKeys) k: body[k]},
+          },
+        );
+        final after = await settingsRepository.getAllSettings();
+        return apiSuccess({'settings': after, 'updatedKeys': updatedKeys});
+      },
+      permission: 'settings.write',
+    ),
+  );
+
+  router.get(
+    '/api/admin/config/backups',
+    adminOnly(
+      (Request req) async {
+        final claims = getAuthClaims(req)!;
+        final access = await rbacRepository.resolveUserAccess(claims.userId);
+        if (!access.isSuperAdmin && access.roleSlug != 'owner') {
+          throw const ApiException(403, 'Owner-only access.');
+        }
+        final dir = Directory('${effectiveDataDir.path}${Platform.pathSeparator}backups');
+        if (!dir.existsSync()) return apiSuccess({'backups': const <Map<String, dynamic>>[]});
+        final files = dir
+            .listSync()
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.json'))
+            .map((f) {
+              final st = f.statSync();
+              return {
+                'name': f.uri.pathSegments.last,
+                'sizeBytes': st.size,
+                'modifiedAt': st.modified.toIso8601String(),
+              };
+            })
+            .toList()
+          ..sort((a, b) => (b['modifiedAt'] as String).compareTo(a['modifiedAt'] as String));
+        return apiSuccess({'backups': files.take(20).toList()});
+      },
+      permission: 'system.read',
+    ),
+  );
+
   router.get(
     '/api/admin/banners',
     adminOnly(
@@ -1134,9 +1813,6 @@ Handler buildRootHandler({
       permission: 'system.read',
     ),
   );
-
-  Future<void> bumpStoreVersion() =>
-      store.patchConfig(const <String, dynamic>{});
 
   // --- Admin Products (literal routes registered before <id> routes) ---
   router.get(

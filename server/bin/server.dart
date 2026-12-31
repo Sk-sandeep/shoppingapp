@@ -10,10 +10,13 @@ import 'package:hollin_server/middleware/cors_middleware.dart';
 import 'package:hollin_server/repositories/activity_log_repository.dart';
 import 'package:hollin_server/repositories/address_repository.dart';
 import 'package:hollin_server/repositories/admin_repository.dart';
+import 'package:hollin_server/repositories/analytics_repository.dart';
 import 'package:hollin_server/repositories/cart_repository.dart';
 import 'package:hollin_server/repositories/customer_repository.dart';
 import 'package:hollin_server/repositories/dashboard_repository.dart';
 import 'package:hollin_server/repositories/inventory_repository.dart';
+import 'package:hollin_server/repositories/marketing_repository.dart';
+import 'package:hollin_server/repositories/notifications_repository.dart';
 import 'package:hollin_server/repositories/order_repository.dart';
 import 'package:hollin_server/repositories/payments_returns_repository.dart';
 import 'package:hollin_server/repositories/product_repository.dart';
@@ -53,7 +56,10 @@ Future<void> main() async {
   final adminRepository = AdminRepository(database);
   final customerRepository = CustomerRepository(database);
   final dashboardRepository = DashboardRepository(database);
+  final analyticsRepository = AnalyticsRepository(database);
   final inventoryRepository = InventoryRepository(database);
+  final marketingRepository = MarketingRepository(database);
+  final notificationsRepository = NotificationsRepository(database);
   final rbacRepository = RbacRepository(database);
   final activityLogRepository = ActivityLogRepository(database);
   final settingsRepository = SettingsRepository(database);
@@ -86,7 +92,10 @@ Future<void> main() async {
     adminRepository: adminRepository,
     customerRepository: customerRepository,
     dashboardRepository: dashboardRepository,
+    analyticsRepository: analyticsRepository,
     inventoryRepository: inventoryRepository,
+    marketingRepository: marketingRepository,
+    notificationsRepository: notificationsRepository,
     rbacRepository: rbacRepository,
     activityLogRepository: activityLogRepository,
     settingsRepository: settingsRepository,
@@ -94,6 +103,7 @@ Future<void> main() async {
     jwtService: jwtService,
     adminHtmlFile: adminHtmlFile,
     assetsDir: env.assetsDir,
+    dataDir: env.dataDir,
   );
 
   final handler = const Pipeline()
@@ -126,12 +136,27 @@ Future<void> main() async {
   );
   stdout.writeln('');
 
+  var shuttingDown = false;
   StreamSubscription<ProcessSignal>? sigintSub;
-  sigintSub = ProcessSignal.sigint.watch().listen((_) async {
+  StreamSubscription<ProcessSignal>? sigtermSub;
+
+  Future<void> shutdown(String signalName) async {
+    if (shuttingDown) return;
+    shuttingDown = true;
     await sigintSub?.cancel();
-    stdout.writeln('\nShutting down gracefully...');
+    await sigtermSub?.cancel();
+    stdout.writeln('\nReceived $signalName; shutting down gracefully...');
     await server.close(force: true);
     await database.close();
     exit(0);
-  });
+  }
+
+  sigintSub = ProcessSignal.sigint.watch().listen((_) => shutdown('SIGINT'));
+  if (!Platform.isWindows) {
+    try {
+      sigtermSub = ProcessSignal.sigterm.watch().listen((_) => shutdown('SIGTERM'));
+    } catch (_) {
+      // SIGTERM watching unsupported on this platform.
+    }
+  }
 }

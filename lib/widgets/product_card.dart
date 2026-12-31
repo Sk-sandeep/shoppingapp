@@ -28,7 +28,7 @@ class ProductCard extends StatefulWidget {
   final String currencySymbol;
   final Color inkColor;
   final Color mutedColor;
-  final double imageHeight;
+  final double? imageHeight;
   final double? width;
 
   @override
@@ -43,6 +43,45 @@ class _ProductCardState extends State<ProductCard> {
   Widget build(BuildContext context) {
     final p = widget.product;
 
+    final imageBox = SizedBox(
+      height: widget.imageHeight,
+      width: double.infinity,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: RepaintBoundary(
+              key: _imageKey,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Container(
+                  color: p.cardColor,
+                  child: SmartProductImage(
+                    path: p.imagePath,
+                    isDarkCard: p.isDarkCard,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 10,
+            right: 10,
+            child: _QuickAddCircle(
+              checked: widget.inBag,
+              inkColor: widget.inkColor,
+              onTap: () {
+                if (widget.inBag) {
+                  widget.onRemoveFromBag();
+                } else {
+                  widget.onQuickAdd(_imageKey);
+                }
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+
     return SizedBox(
       width: widget.width,
       child: GestureDetector(
@@ -56,46 +95,14 @@ class _ProductCardState extends State<ProductCard> {
           curve: Curves.easeOut,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: widget.imageHeight == null
+                ? MainAxisSize.max
+                : MainAxisSize.min,
             children: [
-              SizedBox(
-                height: widget.imageHeight,
-                width: double.infinity,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: RepaintBoundary(
-                        key: _imageKey,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(22),
-                          child: Container(
-                            color: p.cardColor,
-                            child: SmartProductImage(
-                              path: p.imagePath,
-                              isDarkCard: p.isDarkCard,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: 10,
-                      right: 10,
-                      child: _QuickAddCircle(
-                        checked: widget.inBag,
-                        inkColor: widget.inkColor,
-                        onTap: () {
-                          if (widget.inBag) {
-                            widget.onRemoveFromBag();
-                          } else {
-                            widget.onQuickAdd(_imageKey);
-                          }
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              if (widget.imageHeight != null)
+                imageBox
+              else
+                Flexible(child: imageBox),
               const SizedBox(height: 10),
               Text(
                 p.name,
@@ -263,36 +270,46 @@ class _QuickAddCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutBack,
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: checked ? inkColor : Colors.white.withValues(alpha: 0.94),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.12),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
+    final label = checked ? 'Remove from bag' : 'Add to bag';
+    return Semantics(
+      button: true,
+      toggled: checked,
+      label: label,
+      child: Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutBack,
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: checked ? inkColor : Colors.white.withValues(alpha: 0.94),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          transitionBuilder: (child, anim) => ScaleTransition(
-            scale: CurvedAnimation(parent: anim, curve: Curves.easeOutBack),
-            child: child,
-          ),
-          child: Icon(
-            checked ? Icons.check_rounded : Icons.add_rounded,
-            key: ValueKey<bool>(checked),
-            size: 19,
-            color: checked ? Colors.white : inkColor,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              transitionBuilder: (child, anim) => ScaleTransition(
+                scale: CurvedAnimation(parent: anim, curve: Curves.easeOutBack),
+                child: child,
+              ),
+              child: Icon(
+                checked ? Icons.check_rounded : Icons.add_rounded,
+                key: ValueKey<bool>(checked),
+                size: 19,
+                color: checked ? Colors.white : inkColor,
+              ),
+            ),
           ),
         ),
       ),

@@ -12,6 +12,45 @@ class ActivityLogRepository {
 
   final DatabaseService _db;
 
+  /// Redacts sensitive credential/payment keys recursively before persisting audit metadata.
+  static Map<String, dynamic>? sanitizeMetadata(Map<String, dynamic>? input) {
+    if (input == null) return null;
+    const blocked = [
+      'password',
+      'token',
+      'secret',
+      'cvv',
+      'pin',
+      'card_number',
+      'cardnumber',
+      'api_key',
+      'apikey',
+      'cookie',
+      'otp',
+      'authorization',
+    ];
+    Object? clean(Object? val) {
+      if (val is Map) {
+        final out = <String, dynamic>{};
+        val.forEach((k, v) {
+          final ks = k.toString().toLowerCase();
+          if (blocked.any((b) => ks.contains(b))) {
+            out[k.toString()] = '[REDACTED]';
+          } else {
+            out[k.toString()] = clean(v);
+          }
+        });
+        return out;
+      }
+      if (val is List) {
+        return val.map(clean).toList();
+      }
+      return val;
+    }
+
+    return clean(input) as Map<String, dynamic>;
+  }
+
   /// Records an admin/system audit log entry without failing the main request
   /// if logging hits a transient error (logs to `stderr` instead).
   Future<void> recordSafe({
@@ -26,6 +65,7 @@ class ActivityLogRepository {
     String? userAgent,
   }) async {
     try {
+      final safeMeta = sanitizeMetadata(metadata);
       await _db.execute(
         '''
         INSERT INTO activity_logs (
@@ -44,7 +84,7 @@ class ActivityLogRepository {
           'entityType': _clip(entityType, 60) ?? 'system',
           'entityId': _clip(entityId, 64),
           'summary': _clip(summary, 255) ?? action,
-          'metadataJson': metadata == null ? null : jsonEncode(metadata),
+          'metadataJson': safeMeta == null ? null : jsonEncode(safeMeta),
           'ipAddress': _clip(ipAddress, 64),
           'userAgent': _clip(userAgent, 255),
         },
@@ -106,11 +146,15 @@ class ActivityLogRepository {
     final m = row.assoc();
     Object? meta;
     final rawMeta = m['metadata_json'];
-    if (rawMeta != null && rawMeta.toString().isNotEmpty) {
-      try {
-        meta = jsonDecode(rawMeta.toString());
-      } catch (_) {
-        meta = rawMeta.toString();
+    if (rawMeta != null) {
+      if (rawMeta is Map || rawMeta is List) {
+        meta = rawMeta;
+      } else if (rawMeta.toString().isNotEmpty) {
+        try {
+          meta = jsonDecode(rawMeta.toString());
+        } catch (_) {
+          meta = rawMeta.toString();
+        }
       }
     }
     return {

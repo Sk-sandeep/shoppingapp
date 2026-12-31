@@ -79,3 +79,8 @@ assets/images/uploads/
 server/.dart_tool/
 server/orders.json
 server/store_config.json.tmp
+server/data/
+data/backups/
+*.bak
+*.apk
+*.aab

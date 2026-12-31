@@ -79,6 +79,23 @@ class DashboardDateRange {
     final tomorrowStart = todayStart.add(const Duration(days: 1));
     final key = (rangeKey ?? '30d').trim().toLowerCase();
 
+    DateTime? parsedStartInput;
+    DateTime? parsedEndInput;
+    if (startDateRaw != null && startDateRaw.trim().isNotEmpty) {
+      parsedStartInput = _parseDateOnly(startDateRaw, 'startDate');
+    }
+    if (endDateRaw != null && endDateRaw.trim().isNotEmpty) {
+      parsedEndInput = _parseDateOnly(endDateRaw, 'endDate');
+    }
+    if (parsedStartInput != null &&
+        parsedEndInput != null &&
+        parsedStartInput.isAfter(parsedEndInput)) {
+      throw const ApiException(
+        400,
+        '"startDate" cannot be after "endDate".',
+      );
+    }
+
     DateTime start;
     DateTime endExclusive;
     DateTime prevStart;
@@ -131,23 +148,14 @@ class DashboardDateRange {
         label = 'This year';
         break;
       case 'custom':
-        if (startDateRaw == null ||
-            startDateRaw.trim().isEmpty ||
-            endDateRaw == null ||
-            endDateRaw.trim().isEmpty) {
+        if (parsedStartInput == null || parsedEndInput == null) {
           throw const ApiException(
             400,
             'Custom date range requires both "startDate" and "endDate".',
           );
         }
-        start = _parseDateOnly(startDateRaw, 'startDate');
-        final endInclusive = _parseDateOnly(endDateRaw, 'endDate');
-        if (start.isAfter(endInclusive)) {
-          throw const ApiException(
-            400,
-            '"startDate" cannot be after "endDate".',
-          );
-        }
+        start = parsedStartInput;
+        final endInclusive = parsedEndInput;
         endExclusive = endInclusive.add(const Duration(days: 1));
         final spanDays = endExclusive.difference(start).inDays;
         if (spanDays > 731) {
