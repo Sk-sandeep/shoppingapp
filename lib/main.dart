@@ -273,8 +273,24 @@ class _StorefrontShellState extends State<StorefrontShell>
       listenable: _store,
       builder: (context, _) {
         final t = _store.theme;
-        return Scaffold(
-          backgroundColor: t.canvas,
+        final canHandleBack = (_store.tabIndex == 1 && _store.selectedCategoryId != null) ||
+            (_store.tabIndex == 0 && _store.isSearchOrFilterActive) ||
+            _store.tabIndex != 0;
+        return PopScope(
+          canPop: !canHandleBack,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            if (_store.tabIndex == 1 && _store.selectedCategoryId != null) {
+              _store.clearCategory();
+            } else if (_store.tabIndex == 0 && _store.isSearchOrFilterActive) {
+              _searchController.clear();
+              _store.clearAllFilters();
+            } else if (_store.tabIndex != 0) {
+              _store.setTab(0);
+            }
+          },
+          child: Scaffold(
+            backgroundColor: t.canvas,
           body: Stack(
             children: [
               Positioned.fill(
@@ -333,6 +349,7 @@ class _StorefrontShellState extends State<StorefrontShell>
               ),
             ],
           ),
+        ),
         );
       },
     );

@@ -139,7 +139,7 @@ Future<void> main() async {
             activeProdRes.rows.first.colByName('c')?.toString() ?? '0',
           ) ??
           0;
-      if (activeProdCount == 0) {
+      if (activeProdCount <= 1) {
         final totalProdRes = await database.execute(
           'SELECT COUNT(*) AS c FROM products',
         );
@@ -155,12 +155,14 @@ Future<void> main() async {
             'UPDATE categories SET is_active = 1, is_archived = 0 WHERE is_active = 0 OR is_archived = 1',
           );
         }
-        final updProds = await database.execute(
-          'UPDATE products SET is_active = 1, is_archived = 0 WHERE is_active = 0 OR is_archived = 1',
-        );
-        stdout.writeln(
-          '  [*] Activated ${updProds.affectedRows} seeded products.',
-        );
+        if (totalProdCount > activeProdCount || totalProdCount == 0) {
+          final updProds = await database.execute(
+            'UPDATE products SET is_active = 1, is_archived = 0 WHERE is_active = 0 OR is_archived = 1',
+          );
+          stdout.writeln(
+            '  [*] Activated ${updProds.affectedRows} seeded products.',
+          );
+        }
       }
 
       // Ensure at least one Owner/Admin account exists when ADMIN_PASSWORD is set.
