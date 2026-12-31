@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:hollin_server/auth/jwt_service.dart';
+import 'package:hollin_server/auth/password_hasher.dart';
 import 'package:hollin_server/config/env.dart';
 import 'package:hollin_server/db/database_service.dart';
 import 'package:hollin_server/db/migration_runner.dart';
@@ -75,6 +76,84 @@ Future<void> main() async {
     expiresIn: Duration(hours: env.jwtExpiresHours),
   );
   final dbHealth = await database.checkHealth();
+
+  // Safe, idempotent first-boot initialization for empty databases (e.g. fresh Railway MySQL).
+  // Does nothing when the `users` table already exists and has an admin account.
+  if (dbHealth.ok) {
+    try {
+      final hasUsers = await database.execute(
+        '''
+        SELECT 1 FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = :dbName AND TABLE_NAME = 'users'
+        LIMIT 1
+        ''',
+        {'dbName': env.dbName},
+      );
+      if (hasUsers.rows.isEmpty) {
+        stdout.writeln('Fresh database detected — bootstrapping schema.sql...');
+        final schemaFile = File(
+          '${env.serverDir.path}${Platform.pathSeparator}database${Platform.pathSeparator}schema.sql',
+        );
+        if (schemaFile.existsSync()) {
+          final rawSql = await schemaFile.readAsString();
+          for (final stmt in MigrationRunner.splitSqlStatements(rawSql)) {
+            final upper = stmt.trimLeft().toUpperCase();
+            if (upper.startsWith('CREATE DATABASE') || upper.startsWith('USE ')) {
+              continue;
+            }
+            await database.execute(stmt);
+          }
+          stdout.writeln('  [*] Core schema tables created.');
+        }
+        final migRes = await migrationRunner.applyPending();
+        stdout.writeln(
+          '  [*] Migrations applied: ${migRes.applied.length}, skipped: ${migRes.skipped.length}',
+        );
+        await rbacRepository.ensureStandardRoles();
+        await migrationRunner.migrateExistingJsonData(serverDir: env.serverDir);
+        stdout.writeln('  [*] Standard RBAC roles & catalog seeded.');
+      }
+
+      // Ensure at least one Owner/Admin account exists when ADMIN_PASSWORD is set.
+      final adminCountRes = await database.execute(
+        "SELECT COUNT(*) AS c FROM users WHERE role = 'admin'",
+      );
+      final adminCount = int.tryParse(
+            adminCountRes.rows.first.colByName('c')?.toString() ?? '0',
+          ) ??
+          0;
+      if (adminCount == 0 && env.adminPassword.isNotEmpty) {
+        final adminEmail = (Platform.environment['ADMIN_EMAIL'] ??
+                'sk.sandeep2077@gmail.com')
+            .trim()
+            .toLowerCase();
+        final hash = PasswordHasher.hash(env.adminPassword);
+        await database.execute(
+          '''
+          INSERT INTO users (full_name, email, password_hash, role, member_tier, is_active)
+          VALUES (:name, :email, :hash, 'admin', 'Store Owner', 1)
+          ''',
+          {'name': 'Hollin Owner', 'email': adminEmail, 'hash': hash},
+        );
+        await database.execute(
+          '''
+          UPDATE users
+          SET admin_role_id = (
+            SELECT id FROM admin_roles
+            WHERE slug IN ('owner', 'super_admin')
+            ORDER BY FIELD(slug, 'owner', 'super_admin')
+            LIMIT 1
+          )
+          WHERE email = :email
+          ''',
+          {'email': adminEmail},
+        );
+        stdout.writeln('  [*] Initial admin account created for $adminEmail');
+      }
+    } catch (e) {
+      stderr.writeln('Bootstrap warning: $e');
+    }
+  }
 
   final adminHtmlFile =
       File('${env.serverDir.path}${Platform.pathSeparator}admin.html');
