@@ -165,6 +165,26 @@ Future<void> main() async {
         }
       }
 
+      // Ensure legacy seeded variants aren't stuck inactive (which makes Products & Flutter show Out of Stock
+      // even though Inventory shows stock_qty > 0).
+      final activeVarRes = await database.execute(
+        'SELECT COUNT(*) AS c FROM product_variants WHERE is_active = 1',
+      );
+      final activeVarCount = int.tryParse(
+            activeVarRes.rows.first.colByName('c')?.toString() ?? '0',
+          ) ??
+          0;
+      if (activeVarCount <= 1) {
+        final updVars = await database.execute(
+          'UPDATE product_variants SET is_active = 1 WHERE is_active = 0',
+        );
+        if (updVars.affectedRows.toInt() > 0) {
+          stdout.writeln(
+            '  [*] Activated ${updVars.affectedRows} seeded product variants.',
+          );
+        }
+      }
+
       // Ensure at least one Owner/Admin account exists when ADMIN_PASSWORD is set.
       final adminCountRes = await database.execute(
         "SELECT COUNT(*) AS c FROM users WHERE role = 'admin'",
