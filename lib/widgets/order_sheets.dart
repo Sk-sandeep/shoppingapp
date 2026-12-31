@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/catalog.dart';
+import '../models/order_models.dart';
 import '../services/backend_service.dart';
 import '../state/store_controller.dart';
 
@@ -438,14 +439,133 @@ class _OrdersSheet extends StatelessWidget {
       case 'delivered':
         return const Color(0xFF156235);
       case 'cancelled':
+      case 'returned':
       case 'refunded':
         return const Color(0xFFB92605);
       case 'shipped':
+      case 'out_for_delivery':
       case 'packed':
+      case 'processing':
         return const Color(0xFF1D4ED8);
       default:
         return const Color(0xFF0B4B57);
     }
+  }
+
+  Widget _buildTrackingTimeline(OrderRecord order, Color accent, Color muted) {
+    final s = order.status.toLowerCase();
+    if (s == 'cancelled' || s == 'returned' || s == 'refunded') {
+      return Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Text(
+          'Order ${s.replaceAll('_', ' ')}.',
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFFB92605),
+          ),
+        ),
+      );
+    }
+    const steps = <String>[
+      'confirmed',
+      'processing',
+      'packed',
+      'shipped',
+      'out_for_delivery',
+      'delivered',
+    ];
+    const labels = <String>[
+      'Confirmed',
+      'Processing',
+      'Packed',
+      'Shipped',
+      'Out for\ndelivery',
+      'Delivered',
+    ];
+    final currentIdx = s == 'pending' ? 0 : steps.indexOf(s);
+    final activeIdx = currentIdx < 0 ? 0 : currentIdx;
+    final ship = order.shipment;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < steps.length; i++)
+                Expanded(
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              height: 2,
+                              color: i == 0
+                                  ? Colors.transparent
+                                  : (i <= activeIdx ? accent : Colors.black12),
+                            ),
+                          ),
+                          Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: i <= activeIdx ? accent : Colors.black12,
+                            ),
+                          ),
+                          Expanded(
+                            child: Container(
+                              height: 2,
+                              color: i == steps.length - 1
+                                  ? Colors.transparent
+                                  : (i < activeIdx ? accent : Colors.black12),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        labels[i],
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight:
+                              i <= activeIdx ? FontWeight.w700 : FontWeight.w500,
+                          color: i <= activeIdx ? accent : muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          if (ship != null && ship.trackingNumber.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                'Courier: ${ship.carrier} · Tracking: ${ship.trackingNumber}'
+                '${ship.estimatedDeliveryAt != null ? ' · Est: ${ship.estimatedDeliveryAt!.split(' ').first}' : ''}',
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF30502F),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   @override
@@ -559,6 +679,11 @@ class _OrdersSheet extends StatelessWidget {
                             Text(
                               order.shippingSummary,
                               style: TextStyle(fontSize: 12.5, color: t.muted),
+                            ),
+                            _buildTrackingTimeline(
+                              order,
+                              const Color(0xFF30502F),
+                              t.muted,
                             ),
                             const SizedBox(height: 8),
                             for (final item in order.items)

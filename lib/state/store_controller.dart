@@ -357,6 +357,8 @@ class StoreController extends ChangeNotifier {
         _cart[i] = CartEntry(
           product: updated.first,
           size: existing.size,
+          cartItemId: existing.cartItemId,
+          variantId: existing.variantId,
           colour: existing.colour,
           unitPrice: existing.unitPrice,
           quantity: existing.quantity,
@@ -579,13 +581,15 @@ class StoreController extends ChangeNotifier {
       notifyListeners();
       await loadUserData();
     } on BackendApiException catch (e) {
-      if (e.statusCode == 401) {
+      if (e.statusCode == 401 || e.statusCode == 403) {
         await _tokenStorage.clearToken();
         _authToken = null;
         _currentUser = null;
         _clearCartState();
         _savedIds.clear();
         _wishlistProducts = const [];
+        _addresses = const [];
+        _orders = const [];
         if (!_disposed) notifyListeners();
       }
     } catch (_) {
@@ -657,7 +661,34 @@ class StoreController extends ChangeNotifier {
     _addresses = const [];
     _orders = const [];
     _completedOrders = 0;
+    _searchDebounce?.cancel();
+    _searchQuery = '';
+    _filterMinPrice = null;
+    _filterMaxPrice = null;
+    _filterSize = null;
+    _filterColour = null;
+    _searchResults = const [];
+    _searchError = null;
+    _isSearching = false;
+    _selectedCategoryId = null;
+    _categoryProducts = const [];
+    _categoryError = null;
+    _isLoadingCategory = false;
+    _tabIndex = 0;
     if (!_disposed) notifyListeners();
+  }
+
+  /// Pauses periodic background polling (e.g. when app is backgrounded).
+  void pausePolling() {
+    _pollTimer?.cancel();
+    _pollTimer = null;
+  }
+
+  /// Resumes periodic polling when app returns to the foreground.
+  void resumePolling() {
+    if (!enableLiveSync || _disposed || _pollTimer != null) return;
+    _poll();
+    _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) => _poll());
   }
 
   void setTab(int index) {
@@ -741,25 +772,32 @@ class StoreController extends ChangeNotifier {
   Future<void> removeProductFromBag(String productId) async {
     final token = _authToken;
     if (enableLiveSync && token != null && token.isNotEmpty) {
-      final matching =
-          _cart.where((e) => e.product.id == productId && e.cartItemId != null).toList();
+      final matching = _cart
+          .where((e) => e.product.id == productId && e.cartItemId != null)
+          .toList();
       if (matching.isNotEmpty) {
         try {
-          CartSummary? latest;
-          for (final entry in matching) {
-            latest = await _backend.removeCartItem(
-              token: token,
-              cartItemId: entry.cartItemId!,
-            );
-          }
-          if (!_disposed && latest != null) {
-            _applyCartSummary(latest);
+          final results = await Future.wait(
+            matching.map(
+              (entry) => _backend.removeCartItem(
+                token: token,
+                cartItemId: entry.cartItemId!,
+              ),
+            ),
+          );
+          if (!_disposed && results.isNotEmpty) {
+            _applyCartSummary(results.last);
             _lastActionError = null;
             notifyListeners();
           }
           return;
         } on BackendApiException catch (e) {
           _lastActionError = e.message;
+          // Re-sync cart from backend in case a subset of deletes succeeded.
+          try {
+            final fresh = await _backend.fetchCart(token: token);
+            if (!_disposed) _applyCartSummary(fresh);
+          } catch (_) {}
           if (!_disposed) notifyListeners();
           return;
         }
@@ -859,7 +897,7 @@ class StoreController extends ChangeNotifier {
     final snapshot = List<CartEntry>.of(_cart);
     final orderTotal = total;
     _completedOrders++;
-    _cart.clear();
+    _clearCartState();
     notifyListeners();
 
     if (enableLiveSync) {

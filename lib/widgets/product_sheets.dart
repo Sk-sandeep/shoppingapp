@@ -242,6 +242,8 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                                 child: SmartProductImage(
                                   path: _images[idx].imageUrl,
                                   isDarkCard: p.isDarkCard,
+                                  cacheWidth: 168,
+                                  cacheHeight: 168,
                                 ),
                               ),
                             ),
@@ -645,6 +647,8 @@ class _BagSheet extends StatelessWidget {
                               child: SmartProductImage(
                                 path: entry.product.imagePath,
                                 isDarkCard: entry.product.isDarkCard,
+                                cacheWidth: 204,
+                                cacheHeight: 204,
                               ),
                             ),
                           ),

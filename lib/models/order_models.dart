@@ -108,6 +108,52 @@ class OrderPaymentRecord {
       );
 }
 
+class OrderShipmentRecord {
+  const OrderShipmentRecord({
+    required this.carrier,
+    required this.trackingNumber,
+    required this.status,
+    this.trackingUrl,
+    this.estimatedDeliveryAt,
+    this.deliveredAt,
+  });
+
+  final String carrier;
+  final String trackingNumber;
+  final String status;
+  final String? trackingUrl;
+  final String? estimatedDeliveryAt;
+  final String? deliveredAt;
+
+  factory OrderShipmentRecord.fromJson(Map<String, dynamic> j) =>
+      OrderShipmentRecord(
+        carrier: j['carrier'] as String? ?? '',
+        trackingNumber: j['trackingNumber'] as String? ?? '',
+        status: j['status'] as String? ?? 'in_transit',
+        trackingUrl: j['trackingUrl']?.toString(),
+        estimatedDeliveryAt: j['estimatedDeliveryAt']?.toString(),
+        deliveredAt: j['deliveredAt']?.toString(),
+      );
+}
+
+class OrderStatusEvent {
+  const OrderStatusEvent({
+    required this.toStatus,
+    required this.createdAt,
+    this.note,
+  });
+
+  final String toStatus;
+  final String createdAt;
+  final String? note;
+
+  factory OrderStatusEvent.fromJson(Map<String, dynamic> j) => OrderStatusEvent(
+        toStatus: j['toStatus'] as String? ?? '',
+        createdAt: j['createdAt'] as String? ?? '',
+        note: j['note']?.toString(),
+      );
+}
+
 class OrderRecord {
   const OrderRecord({
     required this.id,
@@ -125,6 +171,8 @@ class OrderRecord {
     required this.items,
     this.payment,
     this.notes,
+    this.shipment,
+    this.statusHistory = const <OrderStatusEvent>[],
   });
 
   final int id;
@@ -142,6 +190,8 @@ class OrderRecord {
   final List<OrderItemRecord> items;
   final OrderPaymentRecord? payment;
   final String? notes;
+  final OrderShipmentRecord? shipment;
+  final List<OrderStatusEvent> statusHistory;
 
   factory OrderRecord.fromJson(Map<String, dynamic> j) {
     final addr = j['shippingAddress'] as Map<String, dynamic>? ?? {};
@@ -154,6 +204,7 @@ class OrderRecord {
     ];
 
     final payJson = j['payment'] as Map<String, dynamic>?;
+    final shipJson = j['shipment'] as Map<String, dynamic>?;
     return OrderRecord(
       id: (j['id'] as num?)?.toInt() ?? 0,
       orderNumber: j['orderNumber'] as String? ?? '',
@@ -173,6 +224,11 @@ class OrderRecord {
           .toList(),
       payment: payJson == null ? null : OrderPaymentRecord.fromJson(payJson),
       notes: j['notes']?.toString(),
+      shipment: shipJson == null ? null : OrderShipmentRecord.fromJson(shipJson),
+      statusHistory: (j['statusHistory'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(OrderStatusEvent.fromJson)
+          .toList(),
     );
   }
 }

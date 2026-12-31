@@ -11,6 +11,8 @@ class ServerEnv {
     required this.adminPassword,
     required this.jwtSecret,
     required this.jwtExpiresHours,
+    required this.appEnv,
+    required this.corsOrigins,
     required this.dbHost,
     required this.dbPort,
     required this.dbName,
@@ -30,6 +32,10 @@ class ServerEnv {
   final String adminPassword;
   final String jwtSecret;
   final int jwtExpiresHours;
+  final String appEnv;
+  final List<String> corsOrigins;
+
+  bool get isProduction => appEnv.toLowerCase() == 'production';
 
   // MySQL connection settings.
   final String dbHost;
@@ -69,6 +75,18 @@ class ServerEnv {
     final maxConn = int.tryParse(getVar('DB_MAX_CONNECTIONS', '10')) ?? 10;
     final timeoutMs = int.tryParse(getVar('DB_TIMEOUT_MS', '5000')) ?? 5000;
     final jwtHours = int.tryParse(getVar('JWT_EXPIRES_HOURS', '24')) ?? 24;
+    final rawAppEnv = getVar('APP_ENV');
+    final appEnv = rawAppEnv.isNotEmpty
+        ? rawAppEnv
+        : getVar('NODE_ENV', 'development');
+    final rawCors = getVar('CORS_ORIGINS');
+    final corsOrigins = rawCors.isEmpty
+        ? const <String>[]
+        : rawCors
+            .split(',')
+            .map((s) => s.trim())
+            .where((s) => s.isNotEmpty)
+            .toList(growable: false);
 
     return ServerEnv(
       port: int.tryParse(getVar('PORT', '8080')) ?? 8080,
@@ -79,6 +97,8 @@ class ServerEnv {
       adminPassword: getVar('ADMIN_PASSWORD'),
       jwtSecret: getVar('JWT_SECRET'),
       jwtExpiresHours: jwtHours < 1 ? 1 : jwtHours,
+      appEnv: appEnv,
+      corsOrigins: corsOrigins,
       dbHost: getVar('DB_HOST', '127.0.0.1'),
       dbPort: int.tryParse(getVar('DB_PORT', '3306')) ?? 3306,
       dbName: getVar('DB_NAME', 'ecommerce_db'),

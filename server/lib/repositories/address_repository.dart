@@ -1,3 +1,5 @@
+import 'package:mysql_client_plus/exception.dart';
+
 import '../db/database_service.dart';
 import '../utils/json_response.dart';
 
@@ -57,53 +59,88 @@ class AddressRepository {
       return value;
     }
 
-    final label = (body['label'] is String && (body['label'] as String).trim().isNotEmpty)
-        ? (body['label'] as String).trim()
-        : 'Home';
+    String optField(String key, String label, int maxLen, String fallback) {
+      final raw = body[key];
+      if (raw == null) return fallback;
+      if (raw is! String) {
+        throw ApiException(400, '"$label" must be text.');
+      }
+      final value = raw.trim();
+      if (value.isEmpty) return fallback;
+      if (value.length > maxLen) {
+        throw ApiException(400, '"$label" must be at most $maxLen characters.');
+      }
+      return value;
+    }
+
+    bool parseIsDefault(Object? raw) {
+      if (raw == null) return false;
+      if (raw is bool) return raw;
+      throw const ApiException(400, '"isDefault" must be a boolean.');
+    }
+
+    final label = optField('label', 'Label', 40, 'Home');
     final recipientName = reqField('recipientName', 'Recipient name', 120);
     final phone = reqField('phone', 'Phone', 30);
     final line1 = reqField('line1', 'Address line 1', 200);
-    final rawLine2 = body['line2'] is String ? (body['line2'] as String).trim() : '';
-    final line2 = rawLine2.isEmpty ? null : rawLine2;
+    final rawLine2 = body['line2'];
+    if (rawLine2 != null && rawLine2 is! String) {
+      throw const ApiException(400, '"Address line 2" must be text.');
+    }
+    final trimmedLine2 = rawLine2 is String ? rawLine2.trim() : '';
+    if (trimmedLine2.length > 200) {
+      throw const ApiException(
+        400,
+        '"Address line 2" must be at most 200 characters.',
+      );
+    }
+    final line2 = trimmedLine2.isEmpty ? null : trimmedLine2;
     final city = reqField('city', 'City', 100);
     final state = reqField('state', 'State', 100);
     final postalCode = reqField('postalCode', 'Postal code', 20);
-    final country = (body['country'] is String && (body['country'] as String).trim().isNotEmpty)
-        ? (body['country'] as String).trim()
-        : 'India';
-    final isDefault = body['isDefault'] as bool? ?? false;
+    final country = optField('country', 'Country', 80, 'India');
+    final isDefault = parseIsDefault(body['isDefault']);
 
-    final insertedId = await _db.transactional<int>((conn) async {
-      if (isDefault) {
-        await conn.execute(
-          'UPDATE addresses SET is_default = FALSE WHERE user_id = :userId',
-          {'userId': userId},
+    late final int insertedId;
+    try {
+      insertedId = await _db.transactional<int>((conn) async {
+        if (isDefault) {
+          await conn.execute(
+            'UPDATE addresses SET is_default = FALSE WHERE user_id = :userId',
+            {'userId': userId},
+          );
+        }
+        final res = await conn.execute(
+          '''
+          INSERT INTO addresses (
+            user_id, label, recipient_name, phone, line1, line2, city, state, postal_code, country, is_default
+          ) VALUES (
+            :userId, :label, :recipientName, :phone, :line1, :line2, :city, :state, :postalCode, :country, :isDefault
+          )
+          ''',
+          {
+            'userId': userId,
+            'label': label,
+            'recipientName': recipientName,
+            'phone': phone,
+            'line1': line1,
+            'line2': line2,
+            'city': city,
+            'state': state,
+            'postalCode': postalCode,
+            'country': country,
+            'isDefault': isDefault ? 1 : 0,
+          },
         );
-      }
-      final res = await conn.execute(
-        '''
-        INSERT INTO addresses (
-          user_id, label, recipient_name, phone, line1, line2, city, state, postal_code, country, is_default
-        ) VALUES (
-          :userId, :label, :recipientName, :phone, :line1, :line2, :city, :state, :postalCode, :country, :isDefault
-        )
-        ''',
-        {
-          'userId': userId,
-          'label': label,
-          'recipientName': recipientName,
-          'phone': phone,
-          'line1': line1,
-          'line2': line2,
-          'city': city,
-          'state': state,
-          'postalCode': postalCode,
-          'country': country,
-          'isDefault': isDefault ? 1 : 0,
-        },
-      );
-      return res.lastInsertID.toInt();
-    });
+        return res.lastInsertID.toInt();
+      });
+    } on ApiException {
+      rethrow;
+    } on MySQLServerException {
+      throw const ApiException(500, 'Could not save delivery address.');
+    } on MySQLClientException {
+      throw const ApiException(503, 'Database connection unavailable.');
+    }
 
     final created = await _db.execute(
       '''

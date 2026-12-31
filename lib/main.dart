@@ -28,12 +28,13 @@ class HollinApp extends StatefulWidget {
   State<HollinApp> createState() => _HollinAppState();
 }
 
-class _HollinAppState extends State<HollinApp> {
+class _HollinAppState extends State<HollinApp> with WidgetsBindingObserver {
   late final StoreController _store;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _store = StoreController(
       enableLiveSync: widget.enableLiveSync,
       initialConfig: widget.initialConfig,
@@ -41,7 +42,17 @@ class _HollinAppState extends State<HollinApp> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _store.resumePolling();
+    } else {
+      _store.pausePolling();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _store.dispose();
     super.dispose();
   }

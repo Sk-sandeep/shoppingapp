@@ -113,8 +113,10 @@ class JsonStore {
   }
 
   Future<Map<String, dynamic>> patchConfig(Map<String, dynamic> patch) async {
-    deepMerge(_config, patch);
-    _validateConfig(_config);
+    final candidate = deepCopyJson(_config) as Map<String, dynamic>;
+    deepMerge(candidate, patch);
+    _validateConfig(candidate);
+    _config = candidate;
     await _saveConfig(bumpVersion: true);
     return _config;
   }
@@ -243,8 +245,20 @@ class JsonStore {
   }
 
   void _validateConfig(Map<String, dynamic> cfg) {
-    if (cfg['brand'] is! Map<String, dynamic>) {
+    final brand = cfg['brand'];
+    if (brand is! Map<String, dynamic>) {
       throw const ApiException(400, 'Config must include a "brand" object.');
+    }
+    for (final field in const ['shippingFee', 'freeShippingThreshold']) {
+      if (brand.containsKey(field) && brand[field] != null) {
+        final raw = brand[field];
+        if (raw is! num || !raw.isFinite || raw < 0) {
+          throw ApiException(
+            400,
+            'brand.$field must be a finite non-negative number.',
+          );
+        }
+      }
     }
     if (cfg['theme'] is! Map<String, dynamic>) {
       throw const ApiException(400, 'Config must include a "theme" object.');
@@ -272,11 +286,13 @@ class JsonStore {
   }
 
   Future<void> _enqueueWrite(File target, String content) {
-    _writeQueue = _writeQueue.then((_) async {
+    final next = _writeQueue.then((_) async {
       final temp = File('${target.path}.tmp');
       await temp.writeAsString(content, flush: true);
       await temp.rename(target.path);
     });
-    return _writeQueue;
+    // Prevent a single transient write failure from poisoning subsequent writes.
+    _writeQueue = next.catchError((_) {});
+    return next;
   }
 }

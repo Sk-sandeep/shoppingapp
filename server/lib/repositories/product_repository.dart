@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:mysql_client_plus/mysql_client_plus.dart';
 
 import '../db/database_service.dart';
@@ -51,11 +53,17 @@ class ProductRepository {
     return v == '1' || v == 'true';
   }
 
+  String _escapeLike(String input) => input
+      .replaceAll(r'\', r'\\')
+      .replaceAll('%', r'\%')
+      .replaceAll('_', r'\_');
+
   /// Returns active categories with dynamically computed active product counts.
   Future<List<Map<String, dynamic>>> listCategories() async {
     final res = await _db.execute('''
       SELECT
         c.id,
+        c.parent_id,
         c.slug,
         c.name,
         c.description,
@@ -66,9 +74,9 @@ class ProductRepository {
         COUNT(p.id) AS product_count
       FROM categories c
       LEFT JOIN products p
-        ON p.category_id = c.id AND p.is_active = TRUE
-      WHERE c.is_active = TRUE
-      GROUP BY c.id, c.slug, c.name, c.description, c.image_url, c.card_color, c.is_dark_card, c.sort_order
+        ON p.category_id = c.id AND p.is_active = TRUE AND p.is_archived = FALSE
+      WHERE c.is_active = TRUE AND c.is_archived = FALSE
+      GROUP BY c.id, c.parent_id, c.slug, c.name, c.description, c.image_url, c.card_color, c.is_dark_card, c.sort_order
       ORDER BY c.sort_order ASC, c.name ASC
     ''');
 
@@ -76,6 +84,7 @@ class ProductRepository {
       final m = r.assoc();
       return <String, dynamic>{
         'dbId': _int(m, 'id'),
+        'parentId': m['parent_id'] == null ? null : _int(m, 'parent_id'),
         'id': _str(m, 'slug') ?? _str(m, 'id') ?? '',
         'slug': _str(m, 'slug') ?? '',
         'name': _str(m, 'name') ?? '',
@@ -99,7 +108,7 @@ class ProductRepository {
       SELECT c.id, c.slug, c.name, c.description, c.image_url, c.card_color, c.is_dark_card,
              COUNT(p.id) AS product_count
       FROM categories c
-      LEFT JOIN products p ON p.category_id = c.id AND p.is_active = TRUE
+      LEFT JOIN products p ON p.category_id = c.id AND p.is_active = TRUE AND p.is_archived = FALSE
       WHERE c.is_active = TRUE
         AND ${numericId != null ? 'c.id = :numericId' : 'c.slug = :slug'}
       GROUP BY c.id, c.slug, c.name, c.description, c.image_url, c.card_color, c.is_dark_card
@@ -127,7 +136,11 @@ class ProductRepository {
   Future<List<Map<String, dynamic>>> listProducts([
     ProductQuery query = const ProductQuery(),
   ]) async {
-    final where = <String>['p.is_active = TRUE', 'c.is_active = TRUE'];
+    final where = <String>[
+      'p.is_active = TRUE',
+      'p.is_archived = FALSE',
+      'c.is_active = TRUE',
+    ];
     final params = <String, dynamic>{};
 
     final cat = query.category?.trim();
@@ -146,9 +159,9 @@ class ProductRepository {
     final search = query.search?.trim();
     if (search != null && search.isNotEmpty) {
       where.add(
-        '(p.name LIKE :q OR p.description LIKE :q OR COALESCE(p.material, \'\') LIKE :q OR c.name LIKE :q)',
+        "(p.name LIKE :q ESCAPE '\\\\' OR p.description LIKE :q ESCAPE '\\\\' OR COALESCE(p.material, '') LIKE :q ESCAPE '\\\\' OR COALESCE(p.brand, '') LIKE :q ESCAPE '\\\\' OR COALESCE(p.sku, '') LIKE :q ESCAPE '\\\\' OR c.name LIKE :q ESCAPE '\\\\')",
       );
-      params['q'] = '%$search%';
+      params['q'] = '%${_escapeLike(search)}%';
     }
 
     if (query.minPrice != null) {
@@ -195,10 +208,10 @@ class ProductRepository {
           SELECT 1 FROM product_variants pv_cl
           WHERE pv_cl.product_id = p.id
             AND pv_cl.is_active = TRUE
-            AND LOWER(pv_cl.colour) LIKE LOWER(:colour)
+            AND LOWER(pv_cl.colour) LIKE LOWER(:colour) ESCAPE '\\\\'
         )
       ''');
-      params['colour'] = '%$colour%';
+      params['colour'] = '%${_escapeLike(colour)}%';
     }
 
     final res = await _db.execute(
@@ -231,11 +244,16 @@ class ProductRepository {
     return _hydrateProducts(res.rows);
   }
 
-  /// Returns a single active product by numeric `id` or string `slug`.
-  Future<Map<String, dynamic>?> findProductByIdOrSlug(String idOrSlug) async {
-    final trimmed = idOrSlug.trim();
-    if (trimmed.isEmpty) return null;
-    final numericId = int.tryParse(trimmed);
+  /// Returns active products matching [ids] in batch (preserving input order).
+  Future<List<Map<String, dynamic>>> findProductsByIds(List<int> ids) async {
+    if (ids.isEmpty) return <Map<String, dynamic>>[];
+    final params = <String, dynamic>{};
+    final placeholders = <String>[];
+    for (var i = 0; i < ids.length; i++) {
+      final key = 'wpid$i';
+      placeholders.add(':$key');
+      params[key] = ids[i];
+    }
     final res = await _db.execute(
       '''
       SELECT
@@ -257,6 +275,53 @@ class ProductRepository {
       FROM products p
       JOIN categories c ON c.id = p.category_id
       WHERE p.is_active = TRUE
+        AND c.is_active = TRUE
+        AND p.id IN (${placeholders.join(', ')})
+      ''',
+      params,
+    );
+    if (res.rows.isEmpty) return <Map<String, dynamic>>[];
+    final hydrated = await _hydrateProducts(res.rows);
+    final byId = <int, Map<String, dynamic>>{
+      for (final p in hydrated) p['dbId'] as int: p,
+    };
+    return <Map<String, dynamic>>[
+      for (final id in ids)
+        if (byId.containsKey(id)) byId[id]!,
+    ];
+  }
+
+  /// Returns a single active product by numeric `id` or string `slug`.
+  Future<Map<String, dynamic>?> findProductByIdOrSlug(String idOrSlug) async {
+    final trimmed = idOrSlug.trim();
+    if (trimmed.isEmpty) return null;
+    final numericId = int.tryParse(trimmed);
+    final res = await _db.execute(
+      '''
+      SELECT
+        p.id,
+        p.slug,
+        p.sku,
+        p.brand,
+        p.name,
+        p.description,
+        p.material,
+        p.attributes_json,
+        p.base_price,
+        p.compare_at_price,
+        p.card_color,
+        p.is_dark_card,
+        p.in_new_in,
+        p.in_best_sellers,
+        p.is_featured,
+        p.created_at,
+        c.id AS category_db_id,
+        c.slug AS category_slug,
+        c.name AS category_name
+      FROM products p
+      JOIN categories c ON c.id = p.category_id
+      WHERE p.is_active = TRUE
+        AND p.is_archived = FALSE
         AND c.is_active = TRUE
         AND ${numericId != null ? '(p.id = :numericId OR p.slug = :slug)' : 'p.slug = :slug'}
       LIMIT 1
@@ -415,12 +480,33 @@ class ProductRepository {
           ? (images.first['imageUrl'] as String)
           : 'assets/images/field_watch.jpg';
 
+      final compareAtRaw = m['compare_at_price'];
+      final originalPrice = compareAtRaw == null
+          ? null
+          : double.tryParse(compareAtRaw.toString());
+      Map<String, dynamic> attributes = const <String, dynamic>{};
+      final rawAttrs = m['attributes_json'];
+      if (rawAttrs is Map) {
+        attributes = Map<String, dynamic>.from(rawAttrs);
+      } else if (rawAttrs != null && rawAttrs.toString().isNotEmpty) {
+        try {
+          final decoded = jsonDecode(rawAttrs.toString());
+          if (decoded is Map<String, dynamic>) attributes = decoded;
+        } catch (_) {}
+      }
+      final sku = _str(m, 'sku') ??
+          (variants.isNotEmpty ? variants.first['sku'] as String? : null) ??
+          '';
+
       return <String, dynamic>{
         'dbId': pid,
         'id': _str(m, 'slug') ?? '$pid',
         'slug': _str(m, 'slug') ?? '$pid',
+        'sku': sku,
+        'brand': _str(m, 'brand') ?? 'Hollin',
         'name': _str(m, 'name') ?? '',
         'price': basePrice,
+        if (originalPrice != null) 'originalPrice': originalPrice,
         'categoryId': _str(m, 'category_slug') ?? '',
         'categoryName': _str(m, 'category_name') ?? '',
         'imagePath': primaryImage,
@@ -429,6 +515,7 @@ class ProductRepository {
         'isDarkCard': _bool(m, 'is_dark_card'),
         'description': _str(m, 'description') ?? '',
         'material': _str(m, 'material') ?? 'Curated studio edition',
+        'attributes': attributes,
         'inNewIn': _bool(m, 'in_new_in'),
         'inBestSellers': _bool(m, 'in_best_sellers'),
         'isFeatured': _bool(m, 'is_featured'),

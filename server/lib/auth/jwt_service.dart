@@ -59,6 +59,10 @@ class JwtService {
         SecretKey(secret),
         issuer: 'hollin-server',
       );
+      final alg = verified.header?['alg']?.toString();
+      if (alg != 'HS256') {
+        throw const ApiException(401, 'Invalid authentication token algorithm.');
+      }
       final payload = verified.payload;
       if (payload is! Map<String, dynamic>) {
         throw const ApiException(401, 'Invalid authentication token.');

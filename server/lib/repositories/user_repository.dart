@@ -115,24 +115,28 @@ class UserRepository {
     }
 
     try {
-      final result = await _db.pool.execute(
-        '''
-        INSERT INTO users (full_name, email, phone, password_hash, role, member_tier, is_active)
-        VALUES (:fullName, :email, :phone, :passwordHash, 'customer', 'Hollin Studio Member', TRUE)
-        ''',
-        {
-          'fullName': fullName,
-          'email': email,
-          'phone': phone,
-          'passwordHash': passwordHash,
-        },
-      );
-      final insertedId = result.lastInsertID.toInt();
+      final insertedId = await _db.withConnection<int>((conn) async {
+        final result = await conn.execute(
+          '''
+          INSERT INTO users (full_name, email, phone, password_hash, role, member_tier, is_active)
+          VALUES (:fullName, :email, :phone, :passwordHash, 'customer', 'Hollin Studio Member', TRUE)
+          ''',
+          {
+            'fullName': fullName,
+            'email': email,
+            'phone': phone,
+            'passwordHash': passwordHash,
+          },
+        );
+        return result.lastInsertID.toInt();
+      });
       final created = await findById(insertedId);
       if (created == null) {
         throw const ApiException(500, 'Failed to load created user profile.');
       }
       return created;
+    } on ApiException {
+      rethrow;
     } on MySQLServerException catch (e) {
       // Handle concurrent duplicate-email inserts (MySQL error 1062).
       if (e.errorCode == 1062) {
@@ -171,6 +175,14 @@ class UserRepository {
       throw const ApiException(404, 'User account not found.');
     }
     return updated;
+  }
+
+  /// Records last successful login timestamp (best-effort).
+  Future<void> recordLastLogin(int userId) async {
+    await _db.execute(
+      'UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = :id',
+      {'id': userId},
+    );
   }
 
   /// Admin-only listing (never includes `password_hash`).

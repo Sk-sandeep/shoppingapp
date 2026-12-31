@@ -8,11 +8,15 @@ class SmartProductImage extends StatelessWidget {
     required this.path,
     this.isDarkCard = false,
     this.fit = BoxFit.cover,
+    this.cacheWidth,
+    this.cacheHeight,
   });
 
   final String path;
   final bool isDarkCard;
   final BoxFit fit;
+  final int? cacheWidth;
+  final int? cacheHeight;
 
   bool get _isNetwork =>
       path.startsWith('http://') || path.startsWith('https://');
@@ -31,6 +35,8 @@ class SmartProductImage extends StatelessWidget {
       return Image.network(
         path,
         fit: fit,
+        cacheWidth: cacheWidth,
+        cacheHeight: cacheHeight,
         errorBuilder: (_, _, _) => fallback(),
       );
     }
@@ -38,6 +44,8 @@ class SmartProductImage extends StatelessWidget {
     return Image.asset(
       path,
       fit: fit,
+      cacheWidth: cacheWidth,
+      cacheHeight: cacheHeight,
       errorBuilder: (_, _, _) => fallback(),
     );
   }

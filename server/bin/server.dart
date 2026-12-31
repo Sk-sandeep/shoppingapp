@@ -4,12 +4,21 @@ import 'dart:io';
 import 'package:hollin_server/auth/jwt_service.dart';
 import 'package:hollin_server/config/env.dart';
 import 'package:hollin_server/db/database_service.dart';
+import 'package:hollin_server/db/migration_runner.dart';
 import 'package:hollin_server/middleware/admin_auth_middleware.dart';
 import 'package:hollin_server/middleware/cors_middleware.dart';
+import 'package:hollin_server/repositories/activity_log_repository.dart';
 import 'package:hollin_server/repositories/address_repository.dart';
+import 'package:hollin_server/repositories/admin_repository.dart';
 import 'package:hollin_server/repositories/cart_repository.dart';
+import 'package:hollin_server/repositories/customer_repository.dart';
+import 'package:hollin_server/repositories/dashboard_repository.dart';
+import 'package:hollin_server/repositories/inventory_repository.dart';
 import 'package:hollin_server/repositories/order_repository.dart';
+import 'package:hollin_server/repositories/payments_returns_repository.dart';
 import 'package:hollin_server/repositories/product_repository.dart';
+import 'package:hollin_server/repositories/rbac_repository.dart';
+import 'package:hollin_server/repositories/settings_repository.dart';
 import 'package:hollin_server/repositories/user_repository.dart';
 import 'package:hollin_server/repositories/wishlist_repository.dart';
 import 'package:hollin_server/routes/api_router.dart';
@@ -23,6 +32,12 @@ import 'package:shelf/shelf_io.dart' as shelf_io;
 ///   dart run bin/server.dart
 Future<void> main() async {
   final env = ServerEnv.load();
+  if (env.isProduction && env.jwtSecret.length < 32) {
+    stderr.writeln(
+      'FATAL: JWT_SECRET must be at least 32 characters when APP_ENV/NODE_ENV is production.',
+    );
+    exit(1);
+  }
   final store = await JsonStore.open(
     serverDir: env.serverDir,
     dataDir: env.dataDir,
@@ -34,6 +49,21 @@ Future<void> main() async {
   final wishlistRepository = WishlistRepository(database, productRepository);
   final addressRepository = AddressRepository(database);
   final orderRepository = OrderRepository(database);
+  final paymentsReturnsRepository = PaymentsReturnsRepository(database);
+  final adminRepository = AdminRepository(database);
+  final customerRepository = CustomerRepository(database);
+  final dashboardRepository = DashboardRepository(database);
+  final inventoryRepository = InventoryRepository(database);
+  final rbacRepository = RbacRepository(database);
+  final activityLogRepository = ActivityLogRepository(database);
+  final settingsRepository = SettingsRepository(database);
+  final migrationRunner = MigrationRunner(
+    db: database,
+    migrationsDir: Directory(
+      '${env.serverDir.path}${Platform.pathSeparator}database${Platform.pathSeparator}migrations',
+    ),
+    dbName: env.dbName,
+  );
   final jwtService = JwtService(
     secret: env.jwtSecret,
     expiresIn: Duration(hours: env.jwtExpiresHours),
@@ -52,6 +82,15 @@ Future<void> main() async {
     wishlistRepository: wishlistRepository,
     addressRepository: addressRepository,
     orderRepository: orderRepository,
+    paymentsReturnsRepository: paymentsReturnsRepository,
+    adminRepository: adminRepository,
+    customerRepository: customerRepository,
+    dashboardRepository: dashboardRepository,
+    inventoryRepository: inventoryRepository,
+    rbacRepository: rbacRepository,
+    activityLogRepository: activityLogRepository,
+    settingsRepository: settingsRepository,
+    migrationRunner: migrationRunner,
     jwtService: jwtService,
     adminHtmlFile: adminHtmlFile,
     assetsDir: env.assetsDir,
@@ -59,7 +98,8 @@ Future<void> main() async {
 
   final handler = const Pipeline()
       .addMiddleware(logRequests())
-      .addMiddleware(corsMiddleware())
+      .addMiddleware(securityHeadersMiddleware())
+      .addMiddleware(corsMiddleware(allowedOrigins: env.corsOrigins))
       .addMiddleware(
         adminAuthMiddleware(env.adminPassword, jwtService: jwtService),
       )

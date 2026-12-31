@@ -13,7 +13,7 @@ class WishlistRepository {
   Future<Map<String, dynamic>> listWishlist(int userId) async {
     final res = await _db.execute(
       '''
-      SELECT p.slug
+      SELECT p.id
       FROM wishlist w
       JOIN products p ON p.id = w.product_id
       WHERE w.user_id = :userId AND p.is_active = TRUE
@@ -22,14 +22,14 @@ class WishlistRepository {
       {'userId': userId},
     );
 
-    final items = <Map<String, dynamic>>[];
+    final productIds = <int>[];
     for (final row in res.rows) {
-      final slug = row.assoc()['slug']?.toString();
-      if (slug == null || slug.isEmpty) continue;
-      final hydrated = await _products.findProductByIdOrSlug(slug);
-      if (hydrated != null) items.add(hydrated);
+      final raw = row.assoc()['id'];
+      final parsed = raw == null ? null : int.tryParse(raw.toString());
+      if (parsed != null) productIds.add(parsed);
     }
 
+    final items = await _products.findProductsByIds(productIds);
     return {'items': items, 'count': items.length};
   }
 

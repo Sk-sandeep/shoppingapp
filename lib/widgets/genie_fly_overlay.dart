@@ -110,20 +110,22 @@ class _GenieOverlayWidgetState extends State<_GenieOverlayWidget>
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, _) {
-          return CustomPaint(
-            size: Size.infinite,
-            painter: _GenieSuctionPainter(
-              image: widget.snapshot,
-              sourceRect: widget.sourceRect,
-              targetCenter: widget.targetCenter,
-              progress: _controller.value,
-              fallbackTint: widget.fallbackTint,
-            ),
-          );
-        },
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            return CustomPaint(
+              size: Size.infinite,
+              painter: _GenieSuctionPainter(
+                image: widget.snapshot,
+                sourceRect: widget.sourceRect,
+                targetCenter: widget.targetCenter,
+                progress: _controller.value,
+                fallbackTint: widget.fallbackTint,
+              ),
+            );
+          },
+        ),
       ),
     );
   }

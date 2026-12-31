@@ -1,3 +1,6 @@
+import 'package:mysql_client_plus/exception.dart';
+import 'package:mysql_client_plus/mysql_client_plus.dart';
+
 import '../db/database_service.dart';
 import '../utils/json_response.dart';
 
@@ -37,13 +40,27 @@ class CartRepository {
 
   /// Finds the user's active cart or creates one.
   Future<int> getOrCreateActiveCartId(int userId) async {
-    final existing = await _db.execute(
+    return _db.transactional<int>((conn) => _getOrCreateActiveCartIdTx(conn, userId));
+  }
+
+  /// Locks the user row briefly to prevent concurrent creation of duplicate
+  /// active carts for the same user.
+  Future<int> _getOrCreateActiveCartIdTx(
+    MySQLConnection conn,
+    int userId,
+  ) async {
+    await conn.execute(
+      'SELECT id FROM users WHERE id = :userId FOR UPDATE',
+      {'userId': userId},
+    );
+    final existing = await conn.execute(
       '''
       SELECT id
       FROM carts
       WHERE user_id = :userId AND status = 'active'
       ORDER BY id DESC
       LIMIT 1
+      FOR UPDATE
       ''',
       {'userId': userId},
     );
@@ -51,7 +68,7 @@ class CartRepository {
       return _int(existing.rows.first.assoc(), 'id');
     }
 
-    final inserted = await _db.execute(
+    final inserted = await conn.execute(
       '''
       INSERT INTO carts (user_id, status)
       VALUES (:userId, 'active')
@@ -206,56 +223,92 @@ class CartRepository {
       colour: colour,
     );
     final resolvedVariantId = _int(variant, 'id');
-    final stockQty = _int(variant, 'stock_qty');
-    if (stockQty <= 0) {
-      throw const ApiException(409, 'This item is currently out of stock.');
-    }
 
-    final cartId = await getOrCreateActiveCartId(userId);
+    try {
+      await _db.transactional<void>((conn) async {
+        final cartId = await _getOrCreateActiveCartIdTx(conn, userId);
 
-    // Check existing row to prevent duplicate cart_items and enforce stock cap.
-    final existing = await _db.execute(
-      '''
-      SELECT id, quantity
-      FROM cart_items
-      WHERE cart_id = :cartId AND variant_id = :variantId
-      LIMIT 1
-      ''',
-      {'cartId': cartId, 'variantId': resolvedVariantId},
-    );
+        final vRes = await conn.execute(
+          '''
+          SELECT v.stock_qty, v.is_active AS variant_active, p.is_active AS product_active
+          FROM product_variants v
+          JOIN products p ON p.id = v.product_id
+          WHERE v.id = :variantId
+          LIMIT 1
+          FOR UPDATE
+          ''',
+          {'variantId': resolvedVariantId},
+        );
+        if (vRes.rows.isEmpty) {
+          throw const ApiException(404, 'Product variant not found.');
+        }
+        final vRow = vRes.rows.first.assoc();
+        if (!_bool(vRow, 'variant_active') || !_bool(vRow, 'product_active')) {
+          throw const ApiException(404, 'Product variant not found.');
+        }
+        final stockQty = _int(vRow, 'stock_qty');
+        if (stockQty <= 0) {
+          throw const ApiException(409, 'This item is currently out of stock.');
+        }
 
-    if (existing.rows.isNotEmpty) {
-      final row = existing.rows.first.assoc();
-      final itemId = _int(row, 'id');
-      final nextQty = _int(row, 'quantity') + quantity;
-      if (nextQty > stockQty) {
-        throw ApiException(
+        final existing = await conn.execute(
+          '''
+          SELECT id, quantity
+          FROM cart_items
+          WHERE cart_id = :cartId AND variant_id = :variantId
+          LIMIT 1
+          FOR UPDATE
+          ''',
+          {'cartId': cartId, 'variantId': resolvedVariantId},
+        );
+
+        if (existing.rows.isNotEmpty) {
+          final row = existing.rows.first.assoc();
+          final itemId = _int(row, 'id');
+          final nextQty = _int(row, 'quantity') + quantity;
+          if (nextQty > stockQty) {
+            throw ApiException(
+              409,
+              'Only $stockQty left in stock for this variant.',
+            );
+          }
+          await conn.execute(
+            '''
+            UPDATE cart_items
+            SET quantity = :qty
+            WHERE id = :id AND cart_id = :cartId
+            ''',
+            {'qty': nextQty, 'id': itemId, 'cartId': cartId},
+          );
+        } else {
+          if (quantity > stockQty) {
+            throw ApiException(
+              409,
+              'Only $stockQty left in stock for this variant.',
+            );
+          }
+          await conn.execute(
+            '''
+            INSERT INTO cart_items (cart_id, variant_id, quantity)
+            VALUES (:cartId, :variantId, :qty)
+            ON DUPLICATE KEY UPDATE quantity = quantity + VALUES(quantity)
+            ''',
+            {'cartId': cartId, 'variantId': resolvedVariantId, 'qty': quantity},
+          );
+        }
+      });
+    } on ApiException {
+      rethrow;
+    } on MySQLServerException catch (e) {
+      if (e.errorCode == 1213 || e.errorCode == 1205 || e.errorCode == 1062) {
+        throw const ApiException(
           409,
-          'Only $stockQty left in stock for this variant.',
+          'Cart update conflicted with another request. Please try again.',
         );
       }
-      await _db.execute(
-        '''
-        UPDATE cart_items
-        SET quantity = :qty
-        WHERE id = :id AND cart_id = :cartId
-        ''',
-        {'qty': nextQty, 'id': itemId, 'cartId': cartId},
-      );
-    } else {
-      if (quantity > stockQty) {
-        throw ApiException(
-          409,
-          'Only $stockQty left in stock for this variant.',
-        );
-      }
-      await _db.execute(
-        '''
-        INSERT INTO cart_items (cart_id, variant_id, quantity)
-        VALUES (:cartId, :variantId, :qty)
-        ''',
-        {'cartId': cartId, 'variantId': resolvedVariantId, 'qty': quantity},
-      );
+      throw const ApiException(500, 'Could not update cart.');
+    } on MySQLClientException {
+      throw const ApiException(503, 'Database connection unavailable.');
     }
 
     return getCart(
