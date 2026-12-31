@@ -167,7 +167,12 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
           ),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                16,
+                20,
+                24 + MediaQuery.viewPaddingOf(context).bottom,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -734,7 +739,12 @@ class _BagSheet extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    14,
+                    20,
+                    24 + MediaQuery.viewPaddingOf(context).bottom,
+                  ),
                   decoration: const BoxDecoration(
                     border: Border(top: BorderSide(color: AppColors.hairline)),
                   ),
