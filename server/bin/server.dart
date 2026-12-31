@@ -114,10 +114,26 @@ Future<void> main() async {
         stdout.writeln('  [*] Standard RBAC roles & catalog seeded.');
       }
 
-      // If the database has zero ACTIVE products (e.g. legacy JSON bootstrap imported them inactive),
-      // activate all seeded categories & products once so the storefront isn't empty on first launch.
+      // Ensure categories & products are visible if none are currently active & unarchived
+      // (migrateExistingJsonData inserts legacy JSON records with is_active = FALSE).
+      final activeCatRes = await database.execute(
+        'SELECT COUNT(*) AS c FROM categories WHERE is_active = 1 AND is_archived = 0',
+      );
+      final activeCatCount = int.tryParse(
+            activeCatRes.rows.first.colByName('c')?.toString() ?? '0',
+          ) ??
+          0;
+      if (activeCatCount == 0) {
+        final updCats = await database.execute(
+          'UPDATE categories SET is_active = 1, is_archived = 0 WHERE is_active = 0 OR is_archived = 1',
+        );
+        stdout.writeln(
+          '  [*] Activated ${updCats.affectedRows} seeded categories.',
+        );
+      }
+
       final activeProdRes = await database.execute(
-        'SELECT COUNT(*) AS c FROM products WHERE is_active = 1',
+        'SELECT COUNT(*) AS c FROM products WHERE is_active = 1 AND is_archived = 0',
       );
       final activeProdCount = int.tryParse(
             activeProdRes.rows.first.colByName('c')?.toString() ?? '0',
@@ -135,14 +151,16 @@ Future<void> main() async {
           await migrationRunner.migrateExistingJsonData(
             serverDir: env.serverDir,
           );
+          await database.execute(
+            'UPDATE categories SET is_active = 1, is_archived = 0 WHERE is_active = 0 OR is_archived = 1',
+          );
         }
-        await database.execute(
-          'UPDATE categories SET is_active = 1 WHERE is_active = 0',
+        final updProds = await database.execute(
+          'UPDATE products SET is_active = 1, is_archived = 0 WHERE is_active = 0 OR is_archived = 1',
         );
-        await database.execute(
-          'UPDATE products SET is_active = 1 WHERE is_active = 0',
+        stdout.writeln(
+          '  [*] Activated ${updProds.affectedRows} seeded products.',
         );
-        stdout.writeln('  [*] Activated seeded catalog categories & products.');
       }
 
       // Ensure at least one Owner/Admin account exists when ADMIN_PASSWORD is set.
